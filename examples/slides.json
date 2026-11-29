@@ -1,0 +1,21 @@
+{
+  "deckTitle": "社区读书会",
+  "theme": {"style": "swiss", "accent": "#1d4ed8"},
+  "slides": [
+    {
+      "id": "reading-club",
+      "layout": "compose",
+      "title": "下一次读书会怎么安排",
+      "kicker": "社区活动",
+      "blocks": [
+        {"id": "before", "type": "text", "title": "会前准备", "text": "读完第一章，记下一处最想讨论的段落。"},
+        {"id": "during", "type": "text", "title": "现场讨论", "text": "每人分享一个问题，最后一起选定下一次阅读范围。"}
+      ],
+      "speakerNotes": {
+        "purpose": "说明参加读书会需要准备什么。",
+        "talk": ["现场会留出时间让每个人分享自己的阅读感受。"],
+        "transition": "会后把下次阅读范围写入活动纪要。"
+      }
+    }
+  ]
+}
