@@ -596,8 +596,8 @@ PRESENTER_CSS = """  /* EXEC-PPT-PRESENTER-CSS:START */
   body.is-audience { cursor: none; }
   body.is-presenter > .stage, body.is-presenter > .dock, body.is-presenter > .edit-bar, body.is-presenter > #deck, body.is-presenter > #pvFloatTrigger { visibility: hidden; }
   #presenterOverlay { position: fixed; inset: 0; z-index: 120; display: none; background: #101216; color: #f5f6f7; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif; overflow: hidden; }
-  body.is-presenter #presenterOverlay { display: grid; grid-template-rows: auto 1fr auto; }
-  .pv-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 20px; border-bottom: 1px solid #2b2f37; background: #15181d; flex-wrap: wrap; }
+  body.is-presenter #presenterOverlay { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .pv-top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; border-bottom: 1px solid #2b2f37; background: #15181d; flex-wrap: wrap; }
   .pv-brand { font-size: 15px; font-weight: 700; letter-spacing: .02em; }
   .pv-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .pv-sync { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid #363a43; border-radius: 999px; font-size: 12px; color: #d2d6dc; background: #1b1e24; }
@@ -605,44 +605,65 @@ PRESENTER_CSS = """  /* EXEC-PPT-PRESENTER-CSS:START */
   .pv-sync[data-state="synced"]::before { background: #72df99; box-shadow: 0 0 0 3px rgba(114,223,153,.15); }
   .pv-sync[data-state="connecting"]::before, .pv-sync[data-state="frozen"]::before { background: #f0c766; }
   .pv-sync[data-state="blocked"]::before { background: #ff9e64; }
-  .pv-btn { appearance: none; border: 1px solid #3a3e48; background: #20242a; color: #f6f7f8; border-radius: 7px; padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .pv-btn { appearance: none; border: 1px solid #3a3e48; background: #20242a; color: #f6f7f8; border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
   .pv-btn:hover { background: #2a2f37; border-color: #525864; }
   .pv-btn:disabled { opacity: .35; cursor: not-allowed; }
   .pv-btn.is-active { background: var(--accent, #1d4ed8); border-color: var(--accent, #1d4ed8); color: #fff; }
   .pv-btn.is-danger { background: #ff5b63; border-color: #ff5b63; color: #111318; }
-  .pv-main { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, .85fr); gap: 16px; min-height: 0; padding: 14px 20px; }
-  .pv-left { display: grid; grid-template-rows: minmax(0, 1fr) clamp(128px, 23vh, 210px); gap: 14px; min-width: 0; min-height: 0; }
+  .pv-btn-ghost { background: transparent; border-color: #363a43; color: #aeb4be; }
+  .pv-btn-ghost:hover { color: #fff; background: #252932; }
+  .pv-settings-wrap { position: relative; }
+  .pv-popover { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 290px; padding: 14px; background: #1b1f27; border: 1px solid #3b404c; border-radius: 10px; box-shadow: 0 16px 36px rgba(0,0,0,.5); display: none; flex-direction: column; gap: 11px; font-size: 12.5px; color: #e5e7eb; }
+  .pv-popover.is-open { display: flex; }
+  .pv-pop-title { font-size: 13px; font-weight: 700; color: #fff; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2b2f37; padding-bottom: 8px; }
+  .pv-pop-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pv-pop-select, .pv-pop-input { background: #111419; color: #f5f6f7; border: 1px solid #3b404c; border-radius: 6px; padding: 4px 8px; font-size: 12px; }
+  .pv-pop-input { width: 72px; text-align: center; }
+  .pv-pop-check { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .pv-pop-check input { accent-color: var(--accent, #1d4ed8); width: 14px; height: 14px; cursor: pointer; }
+  .pv-main { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(280px, .75fr); gap: 14px; min-height: 0; padding: 12px 18px; }
+  .pv-left { display: grid; grid-template-rows: minmax(0, 1.65fr) minmax(150px, 0.85fr); gap: 12px; min-width: 0; min-height: 0; }
+  #presenterOverlay.is-hide-next .pv-left { grid-template-rows: minmax(0, 1fr); }
+  #presenterOverlay.is-hide-next #pvNextCard { display: none; }
   .pv-card { background: #171a20; border: 1px solid #2b2f37; border-radius: 10px; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
-  .pv-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #292d34; font-size: 12px; color: #aeb4be; }
-  .pv-viewport { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; background: #08090b; }
-  .pv-stage-box { position: relative; width: 0; height: 0; overflow: hidden; background: var(--paper, #fafaf8); }
-  .pv-stage-box > .slide { position: absolute; top: 0; left: 0; width: 1280px !important; height: 720px !important; opacity: 1 !important; transform-origin: top left; pointer-events: none; }
+  .pv-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; border-bottom: 1px solid #292d34; font-size: 12px; color: #aeb4be; }
+  .pv-viewport { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: #08090b; }
+  .pv-stage-box { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 0; height: 0; overflow: hidden; background: var(--paper, #fafaf8); box-shadow: 0 4px 18px rgba(0,0,0,.45); --vw: 12.8px; --vh: 7.2px; }
+  .pv-stage-box > .slide { position: absolute !important; inset: auto !important; top: 0 !important; left: 0 !important; width: 1280px !important; height: 720px !important; opacity: 1 !important; visibility: visible !important; transform-origin: top left !important; pointer-events: none !important; }
   .pv-stage-box .card { box-shadow: none; border: none; }
-  .pv-end-msg { position: absolute; color: #7c8594; font-size: 14px; font-weight: 600; letter-spacing: .08em; display: none; }
+  .pv-stage-box .eco-tooltip, .pv-stage-box .block-tooltip, .pv-stage-box .eco-hit-layer { display: none !important; }
+  .pv-end-msg { position: absolute; inset: 0; color: #7c8594; font-size: 14px; font-weight: 600; letter-spacing: .08em; display: none; place-items: center; }
   #pvNextCard.is-end .pv-stage-box { visibility: hidden; }
-  #pvNextCard.is-end .pv-end-msg { display: block; }
+  #pvNextCard.is-end .pv-end-msg { display: grid; }
   .pv-ink { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5; width: 0; height: 0; pointer-events: none; touch-action: none; }
   .pv-ink.is-active { pointer-events: auto; cursor: crosshair; }
   .pv-notes-card { background: #171a20; border: 1px solid #2b2f37; border-radius: 10px; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
-  .pv-notes-head { padding: 14px 16px; border-bottom: 1px solid #292d34; display: flex; flex-direction: column; gap: 10px; }
+  .pv-notes-head { padding: 12px 15px; border-bottom: 1px solid #292d34; display: flex; flex-direction: column; gap: 9px; }
   .pv-notes-label { color: #848c98; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-  .pv-notes-title { font-size: 18px; font-weight: 700; line-height: 1.3; color: #fff; }
-  .pv-purpose { padding: 9px 11px; border-left: 3px solid #60a5fa; background: #111318; color: #cbd5e1; font-size: 13px; line-height: 1.5; }
+  .pv-notes-title { font-size: 17px; font-weight: 700; line-height: 1.3; color: #fff; }
+  .pv-purpose { padding: 8px 10px; border-left: 3px solid #60a5fa; background: #111318; color: #cbd5e1; font-size: 13px; line-height: 1.5; }
   .pv-notes-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid #292d34; font-size: 12px; color: #8f97a3; }
   .pv-saved { color: #72df99; }
-  .pv-editor { width: 100%; height: 100%; min-height: 0; resize: none; border: 0; outline: 0; background: #171a20; color: #edf0f3; padding: 16px; font: 400 var(--pv-note-size, 16px)/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif; }
-  .pv-bottom { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 10px 20px; border-top: 1px solid #2b2f37; background: #15181d; }
-  .pv-timers { display: flex; align-items: center; gap: 18px; }
-  .pv-timer-stat { display: flex; flex-direction: column; gap: 2px; }
+  .pv-editor { width: 100%; height: 100%; min-height: 0; resize: none; border: 0; outline: 0; background: #171a20; color: #edf0f3; padding: 14px 16px; font: 400 var(--pv-note-size, 16px)/1.7 -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", sans-serif; }
+  .pv-bottom { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; padding: 9px 18px; border-top: 1px solid #2b2f37; background: #15181d; }
+  #presenterOverlay:not(.has-timer) .pv-bottom { grid-template-columns: 1fr auto; }
+  #presenterOverlay:not(.has-timer) #pvTimerBar { display: none; }
+  .pv-timers { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .pv-timer-stat { display: flex; flex-direction: column; gap: 1px; }
   .pv-timer-stat span { font-size: 11px; color: #89919d; }
-  .pv-timer-stat strong { font-family: ui-monospace, monospace; font-size: 20px; font-variant-numeric: tabular-nums; color: #f7f8fa; }
+  .pv-timer-stat strong { font-family: ui-monospace, monospace; font-size: 18px; font-variant-numeric: tabular-nums; color: #f7f8fa; }
+  .pv-timer-stat strong.is-overtime { color: #ff6b72; }
+  .pv-rehearsal-wrap { position: relative; }
+  .pv-rehearsal-pop { position: absolute; left: 0; bottom: calc(100% + 10px); z-index: 30; width: 280px; max-height: 260px; overflow-y: auto; padding: 12px; background: #1b1f27; border: 1px solid #3b404c; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.5); display: none; flex-direction: column; gap: 6px; font-size: 12px; color: #e5e7eb; }
+  .pv-rehearsal-pop.is-open { display: flex; }
+  .pv-reh-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid #292d34; font-family: ui-monospace, monospace; }
   .pv-page-state { text-align: right; font-family: ui-monospace, monospace; font-size: 13px; color: #9ca3af; }
-  .pv-page-state strong { display: block; color: #fff; font-size: 15px; }
+  .pv-page-state strong { display: block; color: #fff; font-size: 14px; }
   #audienceInk { position: fixed; inset: 0; z-index: 90; width: 100vw; height: 100vh; pointer-events: none; display: none; }
   body.is-audience #audienceInk { display: block; }
   #audienceCover { position: fixed; inset: 0; z-index: 95; display: none; place-items: center; font-size: clamp(24px, 3vw, 44px); font-weight: 700; letter-spacing: .08em; }
   #audienceCover.is-open { display: grid; }
-  @media (max-width: 900px) { .pv-main { grid-template-columns: 1fr; } .pv-bottom { grid-template-columns: 1fr; justify-items: center; } .pv-page-state { text-align: center; } }
+  @media (max-width: 900px) { .pv-main { grid-template-columns: 1fr; } .pv-bottom, #presenterOverlay:not(.has-timer) .pv-bottom { grid-template-columns: 1fr; justify-items: center; } .pv-page-state { text-align: center; } }
   /* EXEC-PPT-PRESENTER-CSS:END */"""
 
 
@@ -657,6 +678,32 @@ def presenter_dom(slide_count: int) -> str:
       <span id="pvSyncStatus" class="pv-sync" data-state="disconnected">观众屏 · 未连接</span>
     </div>
     <div class="pv-group">
+      <div class="pv-settings-wrap">
+        <button id="pvTimerSettingsBtn" class="pv-btn" type="button" title="可选配置：计时、倒计时、排练与缩略图布局">计时 / 排练</button>
+        <div id="pvSettingsPopover" class="pv-popover" role="dialog" aria-label="演讲者视图可选设置">
+          <div class="pv-pop-title"><span>可选工具设置</span><button id="pvSettingsCloseBtn" class="pv-btn pv-btn-ghost" type="button" aria-label="关闭设置">×</button></div>
+          <label class="pv-pop-row">
+            <span>计时方式</span>
+            <select id="pvTimerModeSelect" class="pv-pop-select">
+              <option value="off">关闭（默认极简）</option>
+              <option value="stopwatch">正计时（总时长+本页）</option>
+              <option value="countdown">倒计时（超时提醒）</option>
+            </select>
+          </label>
+          <label class="pv-pop-row" id="pvCountdownRow">
+            <span>倒计时（分钟）</span>
+            <input id="pvCountdownInput" class="pv-pop-input" type="number" min="1" max="180" value="15" />
+          </label>
+          <label class="pv-pop-check">
+            <input id="pvRehearsalToggle" type="checkbox" />
+            <span>排练模式（记录每页耗时与节奏）</span>
+          </label>
+          <label class="pv-pop-check">
+            <input id="pvNextToggle" type="checkbox" checked />
+            <span>显示下一页缩略图预览</span>
+          </label>
+        </div>
+      </div>
       <button id="pvOpenAudienceBtn" class="pv-btn" type="button">打开观众屏</button>
       <button id="pvBlackBtn" class="pv-btn" type="button" title="观众屏黑屏 (B)">黑屏 (B)</button>
       <button id="pvWhiteBtn" class="pv-btn" type="button" title="观众屏白屏 (W)">白屏 (W)</button>
@@ -683,7 +730,10 @@ def presenter_dom(slide_count: int) -> str:
       <div class="pv-card" id="pvNextCard">
         <div class="pv-card-head">
           <span>下一页预览</span>
-          <span id="pvNextLabel">{min(2, slide_count)} / {slide_count}</span>
+          <div class="pv-group">
+            <span id="pvNextLabel">{min(2, slide_count)} / {slide_count}</span>
+            <button id="pvHideNextBtn" class="pv-btn pv-btn-ghost" type="button" title="隐藏下一页预览，放大当前页">隐藏</button>
+          </div>
         </div>
         <div class="pv-viewport" id="pvNextViewport">
           <div class="pv-stage-box" id="pvNextStage"></div>
@@ -710,11 +760,16 @@ def presenter_dom(slide_count: int) -> str:
     </aside>
   </div>
   <footer class="pv-bottom">
-    <div class="pv-timers">
-      <div class="pv-timer-stat"><span>总时长</span><strong id="pvTotalClock">00:00</strong></div>
-      <div class="pv-timer-stat"><span>本页耗时</span><strong id="pvSlideClock">00:00</strong></div>
-      <button id="pvTimerToggleBtn" class="pv-btn" type="button">开始计时</button>
+    <div class="pv-timers" id="pvTimerBar">
+      <div class="pv-timer-stat" id="pvPrimaryClockWrap"><span id="pvPrimaryClockLabel">总时长</span><strong id="pvTotalClock">00:00</strong></div>
+      <div class="pv-timer-stat" id="pvSlideClockWrap"><span>本页耗时</span><strong id="pvSlideClock">00:00</strong></div>
+      <div class="pv-rehearsal-wrap" id="pvRehearsalWrap" style="display:none;">
+        <button id="pvRehearsalBtn" class="pv-btn" type="button">排练记录</button>
+        <div id="pvRehearsalPopover" class="pv-rehearsal-pop" role="dialog" aria-label="每页排练耗时记录"></div>
+      </div>
+      <button id="pvTimerToggleBtn" class="pv-btn" type="button">开始</button>
       <button id="pvTimerResetBtn" class="pv-btn" type="button">重置</button>
+      <button id="pvTimerCloseBtn" class="pv-btn pv-btn-ghost" type="button" title="关闭并隐藏计时/排练栏">× 关闭</button>
     </div>
     <div class="pv-group">
       <button id="pvFirstBtn" class="pv-btn" type="button">首页</button>
@@ -786,6 +841,7 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
 <title>{esc(deck.get('deckTitle') or '16:9 HTML Presentation')}</title>
 <style>
   :root {{
+    --vw: 1vw; --vh: 1vh;
     --paper: #fafaf8; --grey-1: #f3f4f6; --line: #d8dce2; --line-subtle: #e6e9ee;
     --text-primary: #111418; --text-secondary: #4a515c; --text-helper: #757d88;
     --accent: {esc(accent)}; --accent-deep: #102a7a; --accent-bright: #3b6ef5; --accent-soft: #eef2ff;
@@ -853,12 +909,12 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   .deck {{ position: relative; width: 100%; height: 100%; }}
   .slide {{ position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; transition: opacity .22s ease; }}
   .slide.is-active {{ opacity: 1; pointer-events: auto; }}
-  .card {{ width: 100%; height: 100%; background: var(--paper); position: relative; display: flex; flex-direction: column; padding: 3.6vh 4.2vw 3.4vh; overflow: hidden; }}
+  .card {{ width: 100%; height: 100%; background: var(--paper); position: relative; display: flex; flex-direction: column; padding: calc(3.6 * var(--vh)) calc(4.2 * var(--vw)) calc(3.4 * var(--vh)); overflow: hidden; }}
   .top-bar {{ position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--accent); }}
-  .chrome {{ display: flex; justify-content: space-between; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(12px, 1vw, 15px); color: var(--text-secondary); letter-spacing: .08em; border-bottom: 1px solid var(--line); padding-bottom: 1.2vh; margin-bottom: 2.4vh; flex: 0 0 auto; }}
-  .slide-body {{ flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 2.4vh; min-height: 0; }}
-  .slide-title {{ font-size: clamp(24px, 2.7vw, 44px); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; flex: 0 0 auto; }}
-  .kicker {{ font-family: ui-monospace, monospace; font-size: clamp(12px, 1vw, 15px); font-weight: 600; letter-spacing: .14em; color: var(--accent); }}
+  .chrome {{ display: flex; justify-content: space-between; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(12px, calc(1 * var(--vw)), 15px); color: var(--text-secondary); letter-spacing: .08em; border-bottom: 1px solid var(--line); padding-bottom: calc(1.2 * var(--vh)); margin-bottom: calc(2.4 * var(--vh)); flex: 0 0 auto; }}
+  .slide-body {{ flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; gap: calc(2.4 * var(--vh)); min-height: 0; }}
+  .slide-title {{ font-size: clamp(24px, calc(2.7 * var(--vw)), 44px); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; flex: 0 0 auto; }}
+  .kicker {{ font-family: ui-monospace, monospace; font-size: clamp(12px, calc(1 * var(--vw)), 15px); font-weight: 600; letter-spacing: .14em; color: var(--accent); }}
 
   /* Non-overlapping bottom dock outside the full-bleed slide stage */
   .dock {{ flex: 0 0 44px; height: 44px; background: #161920; color: #e5e7eb; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 12px; border-top: 1px solid #2b2f37; }}
@@ -870,104 +926,104 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   :fullscreen .dock, :fullscreen .edit-bar, body[data-exported="final"] .dock, body[data-exported="final"] .edit-bar {{ display: none !important; }}
 
   /* Cover */
-  .cover-body {{ flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding-top: 2.5vh; gap: 3vh; }}
-  .cover-hero {{ display: flex; flex-direction: column; gap: 2.4vh; max-width: 88%; }}
-  .hero-title {{ font-size: clamp(32px, 4.1vw, 64px); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; }}
-  .hero-sub {{ font-size: clamp(16px, 1.6vw, 24px); color: var(--text-secondary); border-left: 4px solid var(--accent); padding-left: 1.4vw; line-height: 1.5; }}
-  .cover-pillars {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.8vw; }}
-  .pillar-card {{ background: var(--grey-1); border-top: 2px solid var(--line); padding: 2.6vh 1.8vw; display: flex; flex-direction: column; gap: 1vh; }}
+  .cover-body {{ flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding-top: calc(2.5 * var(--vh)); gap: calc(3 * var(--vh)); }}
+  .cover-hero {{ display: flex; flex-direction: column; gap: calc(2.4 * var(--vh)); max-width: 88%; }}
+  .hero-title {{ font-size: clamp(32px, calc(4.1 * var(--vw)), 64px); font-weight: 600; line-height: 1.15; letter-spacing: -.025em; }}
+  .hero-sub {{ font-size: clamp(16px, calc(1.6 * var(--vw)), 24px); color: var(--text-secondary); border-left: 4px solid var(--accent); padding-left: calc(1.4 * var(--vw)); line-height: 1.5; }}
+  .cover-pillars {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(1.8 * var(--vw)); }}
+  .pillar-card {{ background: var(--grey-1); border-top: 2px solid var(--line); padding: calc(2.6 * var(--vh)) calc(1.8 * var(--vw)); display: flex; flex-direction: column; gap: calc(1 * var(--vh)); }}
   .pillar-card.is-accent {{ background: var(--accent-soft); border-top: 3px solid var(--accent); }}
-  .pillar-code {{ font-family: ui-monospace, monospace; font-size: clamp(12px, .95vw, 14px); font-weight: 700; color: var(--accent); }}
-  .pillar-label {{ font-size: clamp(16px, 1.45vw, 22px); font-weight: 600; }}
-  .cover-foot {{ display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 1.4vh; font-family: ui-monospace, monospace; font-size: clamp(11px, .9vw, 14px); color: var(--text-helper); }}
+  .pillar-code {{ font-family: ui-monospace, monospace; font-size: clamp(12px, calc(.95 * var(--vw)), 14px); font-weight: 700; color: var(--accent); }}
+  .pillar-label {{ font-size: clamp(16px, calc(1.45 * var(--vw)), 22px); font-weight: 600; }}
+  .cover-foot {{ display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: calc(1.4 * var(--vh)); font-family: ui-monospace, monospace; font-size: clamp(11px, calc(.9 * var(--vw)), 14px); color: var(--text-helper); }}
 
   /* Cards Grid & Layered Arch & Contrast Split */
-  .cards-grid {{ flex: 1; display: grid; gap: 1.8vw; align-items: stretch; }}
-  .grid-card, .layer-card {{ background: var(--grey-1); border-top: 2px solid var(--line); padding: 2.8vh 1.8vw; display: flex; flex-direction: column; gap: 1.8vh; border-radius: var(--radius-card); }}
+  .cards-grid {{ flex: 1; display: grid; gap: calc(1.8 * var(--vw)); align-items: stretch; }}
+  .grid-card, .layer-card {{ background: var(--grey-1); border-top: 2px solid var(--line); padding: calc(2.8 * var(--vh)) calc(1.8 * var(--vw)); display: flex; flex-direction: column; gap: calc(1.8 * var(--vh)); border-radius: var(--radius-card); }}
   .grid-card.is-accent, .layer-card.is-accent {{ background: var(--accent-soft); border-top: 3px solid var(--accent); }}
   .grid-card-top {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; }}
-  .grid-badge {{ font-family: ui-monospace, monospace; font-size: clamp(11px, .95vw, 14px); font-weight: 700; color: var(--accent); }}
+  .grid-badge {{ font-family: ui-monospace, monospace; font-size: clamp(11px, calc(.95 * var(--vw)), 14px); font-weight: 700; color: var(--accent); }}
   .grid-icon {{ width: 28px; height: 28px; color: var(--accent); flex-shrink: 0; }}
-  .grid-card-title {{ font-size: clamp(18px, 1.75vw, 26px); font-weight: 700; }}
-  .grid-card-desc {{ font-size: clamp(14px, 1.25vw, 19px); color: var(--text-secondary); line-height: 1.5; margin-top: auto; }}
-  .layer-grid {{ flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; align-items: stretch; }}
-  .flow-bar {{ display: flex; align-items: center; justify-content: space-between; gap: 1vw; padding: 1.6vh 1.8vw; background: var(--grey-1); border-left: 3px solid var(--accent); flex: 0 0 auto; }}
-  .flow-chip {{ font-size: clamp(13px, 1.15vw, 17px); font-weight: 600; }}
+  .grid-card-title {{ font-size: clamp(18px, calc(1.75 * var(--vw)), 26px); font-weight: 700; }}
+  .grid-card-desc {{ font-size: clamp(14px, calc(1.25 * var(--vw)), 19px); color: var(--text-secondary); line-height: 1.5; margin-top: auto; }}
+  .layer-grid {{ flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(2 * var(--vw)); align-items: stretch; }}
+  .flow-bar {{ display: flex; align-items: center; justify-content: space-between; gap: calc(1 * var(--vw)); padding: calc(1.6 * var(--vh)) calc(1.8 * var(--vw)); background: var(--grey-1); border-left: 3px solid var(--accent); flex: 0 0 auto; }}
+  .flow-chip {{ font-size: clamp(13px, calc(1.15 * var(--vw)), 17px); font-weight: 600; }}
   .flow-chip.is-accent {{ color: var(--accent); }}
   .flow-sep {{ color: var(--text-helper); font-weight: 700; }}
-  .compose-grid {{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.4vw; align-content:start; }}
-  .compose-block {{ background:var(--grey-1); border-top:3px solid var(--accent); border-radius:var(--radius-card); padding:1.4vw; min-width:0; overflow-wrap:anywhere; }}
-  .compose-block img {{ display:block; width:100%; max-height:45vh; object-fit:contain; }}
-  .compose-block .col-heading {{ margin-bottom:1.4vh; }}
+  .compose-grid {{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:calc(1.4 * var(--vw)); align-content:start; }}
+  .compose-block {{ background:var(--grey-1); border-top:3px solid var(--accent); border-radius:var(--radius-card); padding:calc(1.4 * var(--vw)); min-width:0; overflow-wrap:anywhere; }}
+  .compose-block img {{ display:block; width:100%; max-height:calc(45 * var(--vh)); object-fit:contain; }}
+  .compose-block .col-heading {{ margin-bottom:calc(1.4 * var(--vh)); }}
   .lane-grid {{ display:grid; grid-template-columns:minmax(0,1fr) auto; }}
-  .lane-row {{ grid-column:1; display:grid; grid-template-columns:minmax(3em,1fr) 2fr; gap:.8vw; padding:1.5vh .7vw; border-bottom:1px solid var(--line); align-items:center; }}
-  .lane-return {{ grid-column:2; position:relative; align-self:stretch; margin:1.5em .5vw; padding-left:.5em; color:var(--accent); border:2px solid currentColor; border-left:0; writing-mode:vertical-rl; text-align:center; }}
+  .lane-row {{ grid-column:1; display:grid; grid-template-columns:minmax(3em,1fr) 2fr; gap:calc(.8 * var(--vw)); padding:calc(1.5 * var(--vh)) calc(.7 * var(--vw)); border-bottom:1px solid var(--line); align-items:center; }}
+  .lane-return {{ grid-column:2; position:relative; align-self:stretch; margin:1.5em calc(.5 * var(--vw)); padding-left:.5em; color:var(--accent); border:2px solid currentColor; border-left:0; writing-mode:vertical-rl; text-align:center; }}
   .lane-return::before {{ content:""; position:absolute; top:-.33em; left:-.2em; border:.28em solid transparent; border-right-color:currentColor; }}
-  .contrast-split {{ flex: 1; display: grid; grid-template-columns: 1.05fr 1fr; gap: 2.4vw; align-items: stretch; min-height: 0; }}
-  .contrast-panel {{ background: var(--grey-1); border-top: 3px solid var(--accent); padding: 2.6vh 2vw; display: flex; flex-direction: column; gap: 2vh; border-radius: var(--radius-card); }}
-  .contrast-cols {{ flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vw; padding-top: 1.6vh; border-top: 1px solid var(--line); }}
-  .contrast-tag {{ font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700; color: var(--text-secondary); margin-bottom: 1.2vh; }}
+  .contrast-split {{ flex: 1; display: grid; grid-template-columns: 1.05fr 1fr; gap: calc(2.4 * var(--vw)); align-items: stretch; min-height: 0; }}
+  .contrast-panel {{ background: var(--grey-1); border-top: 3px solid var(--accent); padding: calc(2.6 * var(--vh)) calc(2 * var(--vw)); display: flex; flex-direction: column; gap: calc(2 * var(--vh)); border-radius: var(--radius-card); }}
+  .contrast-cols {{ flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: calc(1.6 * var(--vw)); padding-top: calc(1.6 * var(--vh)); border-top: 1px solid var(--line); }}
+  .contrast-tag {{ font-family: ui-monospace, monospace; font-size: 13px; font-weight: 700; color: var(--text-secondary); margin-bottom: calc(1.2 * var(--vh)); }}
   .contrast-tag.is-accent {{ color: var(--accent); }}
-  .clean-list {{ list-style: none; display: flex; flex-direction: column; gap: 1.4vh; }}
-  .clean-list li {{ font-size: clamp(14px, 1.2vw, 18px); line-height: 1.45; color: var(--text-primary); padding-left: 1.1em; position: relative; }}
+  .clean-list {{ list-style: none; display: flex; flex-direction: column; gap: calc(1.4 * var(--vh)); }}
+  .clean-list li {{ font-size: clamp(14px, calc(1.2 * var(--vw)), 18px); line-height: 1.45; color: var(--text-primary); padding-left: 1.1em; position: relative; }}
   .clean-list li::before {{ content: ""; position: absolute; left: 0; top: .58em; width: 6px; height: 6px; background: var(--text-helper); }}
   .clean-list.is-accent li::before {{ background: var(--accent); }}
-  .asset-stack {{ display: grid; grid-template-rows: repeat(3, 1fr); gap: 1.6vh; }}
-  .asset-row {{ background: var(--grey-1); border-left: 3px solid var(--line); padding: 2vh 1.6vw; display: flex; align-items: center; gap: 1.6vw; border-radius: var(--radius-card); }}
+  .asset-stack {{ display: grid; grid-template-rows: repeat(3, 1fr); gap: calc(1.6 * var(--vh)); }}
+  .asset-row {{ background: var(--grey-1); border-left: 3px solid var(--line); padding: calc(2 * var(--vh)) calc(1.6 * var(--vw)); display: flex; align-items: center; gap: calc(1.6 * var(--vw)); border-radius: var(--radius-card); }}
   .asset-row.is-accent {{ background: var(--accent-soft); border-left-color: var(--accent); }}
-  .asset-rank {{ font-size: clamp(24px, 2.5vw, 38px); font-weight: 300; color: var(--accent); line-height: 1; }}
-  .asset-title {{ font-size: clamp(16px, 1.4vw, 21px); font-weight: 600; }}
-  .asset-desc {{ font-size: clamp(13px, 1.15vw, 17px); color: var(--text-secondary); margin-top: .5vh; }}
+  .asset-rank {{ font-size: clamp(24px, calc(2.5 * var(--vw)), 38px); font-weight: 300; color: var(--accent); line-height: 1; }}
+  .asset-title {{ font-size: clamp(16px, calc(1.4 * var(--vw)), 21px); font-weight: 600; }}
+  .asset-desc {{ font-size: clamp(13px, calc(1.15 * var(--vw)), 17px); color: var(--text-secondary); margin-top: calc(.5 * var(--vh)); }}
 
   /* Process Flow */
-  .pipe-track {{ flex: 1; display: flex; align-items: stretch; gap: .8vw; padding: 1vh 0; }}
-  .pipe-node {{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; padding: 3vh 1.4vw; text-align: center; border-right: 1px solid var(--line-subtle); }}
+  .pipe-track {{ flex: 1; display: flex; align-items: stretch; gap: calc(.8 * var(--vw)); padding: calc(1 * var(--vh)) 0; }}
+  .pipe-node {{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2 * var(--vh)); padding: calc(3 * var(--vh)) calc(1.4 * var(--vw)); text-align: center; border-right: 1px solid var(--line-subtle); }}
   .pipe-node:last-child {{ border-right: none; }}
   .pipe-node.is-highlight {{ background: var(--accent-soft); border: 1.5px solid var(--accent); border-radius: var(--radius-card); }}
-  .pipe-icon {{ width: clamp(40px, 3.6vw, 56px); height: clamp(40px, 3.6vw, 56px); color: var(--accent); }}
-  .pipe-code {{ font-size: clamp(18px, 1.75vw, 26px); font-weight: 700; }}
-  .pipe-desc {{ font-size: clamp(14px, 1.25vw, 19px); color: var(--text-secondary); }}
+  .pipe-icon {{ width: clamp(40px, calc(3.6 * var(--vw)), 56px); height: clamp(40px, calc(3.6 * var(--vw)), 56px); color: var(--accent); }}
+  .pipe-code {{ font-size: clamp(18px, calc(1.75 * var(--vw)), 26px); font-weight: 700; }}
+  .pipe-desc {{ font-size: clamp(14px, calc(1.25 * var(--vw)), 19px); color: var(--text-secondary); }}
   .pipe-arrow {{ width: 26px; color: var(--text-helper); flex: 0 0 auto; display: flex; align-items: center; }}
-  .badge-strip {{ display: flex; gap: 1.4vw; border-top: 1px solid var(--line); padding-top: 2.2vh; flex: 0 0 auto; }}
-  .status-pill {{ flex: 1; text-align: center; padding: 1.4vh 1.2vw; border-radius: 999px; font-size: clamp(13px, 1.15vw, 17px); background: var(--accent-soft); border: 1px solid var(--line); }}
+  .badge-strip {{ display: flex; gap: calc(1.4 * var(--vw)); border-top: 1px solid var(--line); padding-top: calc(2.2 * var(--vh)); flex: 0 0 auto; }}
+  .status-pill {{ flex: 1; text-align: center; padding: calc(1.4 * var(--vh)) calc(1.2 * var(--vw)); border-radius: 999px; font-size: clamp(13px, calc(1.15 * var(--vw)), 17px); background: var(--accent-soft); border: 1px solid var(--line); }}
   .status-pill.is-primary {{ background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }}
 
   /* KPI & Stepper */
-  .duo-split {{ flex: 1; display: grid; grid-template-columns: 1fr 1px 1.1fr; gap: 3.4vw; min-height: 0; }}
+  .duo-split {{ flex: 1; display: grid; grid-template-columns: 1fr 1px 1.1fr; gap: calc(3.4 * var(--vw)); min-height: 0; }}
   .vrule {{ background: var(--line); }}
-  .duo-left, .duo-right {{ display: flex; flex-direction: column; gap: 2vh; min-height: 0; }}
-  .col-heading {{ font-size: clamp(17px, 1.55vw, 23px); font-weight: 600; }}
-  .kpi-stack {{ flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 2vh; }}
-  .kpi-row {{ display: flex; align-items: center; gap: 1.6vw; }}
-  .kpi-icon {{ width: clamp(32px, 2.8vw, 44px); height: clamp(32px, 2.8vw, 44px); color: var(--text-primary); flex-shrink: 0; }}
-  .kpi-val {{ font-size: clamp(30px, 3.2vw, 52px); font-weight: 700; color: var(--accent); line-height: 1.05; }}
-  .kpi-lbl {{ font-size: clamp(14px, 1.3vw, 20px); color: var(--text-secondary); margin-top: .4vh; }}
-  .boundary-note {{ font-size: clamp(12px, 1vw, 15px); color: var(--text-helper); }}
-  .stepper {{ flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 1.8vh; position: relative; padding-left: 1.4vw; }}
-  .stepper::before {{ content: ""; position: absolute; left: calc(1.4vw + 6px); top: 10%; bottom: 10%; width: 1.5px; background: var(--line); }}
-  .step-item {{ position: relative; display: flex; align-items: center; gap: 1.2vw; padding: 1.6vh 1.4vw 1.6vh 2.4vw; border-radius: 999px; }}
+  .duo-left, .duo-right {{ display: flex; flex-direction: column; gap: calc(2 * var(--vh)); min-height: 0; }}
+  .col-heading {{ font-size: clamp(17px, calc(1.55 * var(--vw)), 23px); font-weight: 600; }}
+  .kpi-stack {{ flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: calc(2 * var(--vh)); }}
+  .kpi-row {{ display: flex; align-items: center; gap: calc(1.6 * var(--vw)); }}
+  .kpi-icon {{ width: clamp(32px, calc(2.8 * var(--vw)), 44px); height: clamp(32px, calc(2.8 * var(--vw)), 44px); color: var(--text-primary); flex-shrink: 0; }}
+  .kpi-val {{ font-size: clamp(30px, calc(3.2 * var(--vw)), 52px); font-weight: 700; color: var(--accent); line-height: 1.05; }}
+  .kpi-lbl {{ font-size: clamp(14px, calc(1.3 * var(--vw)), 20px); color: var(--text-secondary); margin-top: calc(.4 * var(--vh)); }}
+  .boundary-note {{ font-size: clamp(12px, calc(1 * var(--vw)), 15px); color: var(--text-helper); }}
+  .stepper {{ flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: calc(1.8 * var(--vh)); position: relative; padding-left: calc(1.4 * var(--vw)); }}
+  .stepper::before {{ content: ""; position: absolute; left: calc(calc(1.4 * var(--vw)) + 6px); top: 10%; bottom: 10%; width: 1.5px; background: var(--line); }}
+  .step-item {{ position: relative; display: flex; align-items: center; gap: calc(1.2 * var(--vw)); padding: calc(1.6 * var(--vh)) calc(1.4 * var(--vw)) calc(1.6 * var(--vh)) calc(2.4 * var(--vw)); border-radius: 999px; }}
   .step-item.is-highlight {{ background: var(--accent-soft); }}
   .step-dot {{ position: absolute; left: 0; width: 13px; height: 13px; border-radius: 50%; background: #c8d3e3; border: 2px solid var(--paper); }}
   .step-item.is-highlight .step-dot {{ background: var(--accent); }}
-  .step-title {{ flex: 1; font-size: clamp(15px, 1.4vw, 22px); font-weight: 500; }}
-  .step-badge {{ font-size: clamp(12px, 1vw, 15px); padding: .5vh 1vw; border-radius: 6px; border: 1px solid var(--line); background: var(--paper); color: var(--text-secondary); }}
+  .step-title {{ flex: 1; font-size: clamp(15px, calc(1.4 * var(--vw)), 22px); font-weight: 500; }}
+  .step-badge {{ font-size: clamp(12px, calc(1 * var(--vw)), 15px); padding: calc(.5 * var(--vh)) calc(1 * var(--vw)); border-radius: 6px; border: 1px solid var(--line); background: var(--paper); color: var(--text-secondary); }}
   .step-item.is-highlight .step-badge {{ border-color: var(--accent); color: var(--accent); background: #fff; font-weight: 600; }}
 
   /* Cycle Ring */
-  .eco-body {{ gap: 1.8vh; }}
-  .eco-header {{ display: flex; justify-content: space-between; align-items: baseline; gap: 1.4vw; }}
-  .eco-legend {{ display: flex; gap: 1.4vw; font-size: clamp(12px, 1vw, 15px); color: var(--text-secondary); white-space: nowrap; }}
+  .eco-body {{ gap: calc(1.8 * var(--vh)); }}
+  .eco-header {{ display: flex; justify-content: space-between; align-items: baseline; gap: calc(1.4 * var(--vw)); }}
+  .eco-legend {{ display: flex; gap: calc(1.4 * var(--vw)); font-size: clamp(12px, calc(1 * var(--vw)), 15px); color: var(--text-secondary); white-space: nowrap; }}
   .eco-legend .dot {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #bcc7d6; margin-right: 6px; }}
   .eco-legend .dot.is-active {{ background: var(--accent); }}
-  .eco-stage {{ flex: 1; display: grid; grid-template-columns: 1fr minmax(240px, 24vw) 1fr; gap: 2vw; align-items: stretch; min-height: 0; }}
-  .eco-col {{ display: flex; flex-direction: column; justify-content: space-between; gap: 1.4vh; }}
+  .eco-stage {{ flex: 1; display: grid; grid-template-columns: 1fr minmax(240px, calc(24 * var(--vw))) 1fr; gap: calc(2 * var(--vw)); align-items: stretch; min-height: 0; }}
+  .eco-col {{ display: flex; flex-direction: column; justify-content: space-between; gap: calc(1.4 * var(--vh)); }}
   .eco-center {{ display: flex; align-items: center; justify-content: center; }}
-  .eco-stage-image {{ grid-template-columns: minmax(0, 1fr) 29vw minmax(0, 1fr); align-items: center; }}
-  .eco-stage-image .eco-col {{ height: min(100%, 52vh); justify-content: space-around; }}
-  .eco-stage-image .eco-card {{ flex: 0 0 auto; min-height: 9vh; overflow-wrap: anywhere; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }}
+  .eco-stage-image {{ grid-template-columns: minmax(0, 1fr) calc(29 * var(--vw)) minmax(0, 1fr); align-items: center; }}
+  .eco-stage-image .eco-col {{ height: min(100%, calc(52 * var(--vh))); justify-content: space-around; }}
+  .eco-stage-image .eco-card {{ flex: 0 0 auto; min-height: calc(9 * var(--vh)); overflow-wrap: anywhere; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }}
   .eco-stage-image .eco-card.is-hover-linked {{ border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 6px 18px rgba(17,20,24,.1); transform: translateY(-2px); }}
   .eco-stage-image .eco-num {{ color: var(--accent-deep); }}
-  .eco-ring-wrap {{ position: relative; width: min(100%, 52vh); aspect-ratio: 1 / 1; display: grid; place-items: center; }}
+  .eco-ring-wrap {{ position: relative; width: min(100%, calc(52 * var(--vh))); aspect-ratio: 1 / 1; display: grid; place-items: center; }}
   .eco-ring-wrap .eco-image, .eco-ring-wrap .eco-vector {{ width: 100%; height: 100%; max-height: none; }}
   .eco-hit-layer {{ position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; }}
   .eco-hit {{ fill: transparent; stroke: transparent; stroke-width: 3; cursor: pointer; outline: none; transition: fill .18s ease, stroke .18s ease; }}
@@ -982,66 +1038,66 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   .eco-tooltip-body {{ color: #e2e8f0; font-size: 12.5px; }}
   .has-tip {{ cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease; }}
   .has-tip:hover, .has-tip:focus-visible {{ border-color: var(--accent); box-shadow: 0 8px 22px rgba(17,20,24,.1); transform: translateY(-2px); outline: none; }}
-  .block-tooltip {{ position: absolute; z-index: 16; max-width: min(320px, 42vw); padding: 10px 14px; border-radius: 8px; background: rgba(17,20,24,.94); color: #f8fafc; border-top: 3px solid var(--accent); box-shadow: 0 12px 28px rgba(0,0,0,.24); pointer-events: none; opacity: 0; transition: opacity .15s ease; font-size: 13px; line-height: 1.5; }}
+  .block-tooltip {{ position: absolute; z-index: 16; max-width: min(320px, calc(42 * var(--vw))); padding: 10px 14px; border-radius: 8px; background: rgba(17,20,24,.94); color: #f8fafc; border-top: 3px solid var(--accent); box-shadow: 0 12px 28px rgba(0,0,0,.24); pointer-events: none; opacity: 0; transition: opacity .15s ease; font-size: 13px; line-height: 1.5; }}
   .block-tooltip.is-visible {{ opacity: 1; }}
   body.is-editing .eco-hit-layer, body.is-editing .eco-tooltip, body.is-editing .block-tooltip, #overview .eco-tooltip, #overview .block-tooltip {{ display: none !important; }}
-  .eco-image {{ display: block; width: 100%; max-height: 52vh; object-fit: contain; clip-path: circle(closest-side); }}
-  .eco-vector {{ display: block; width: min(100%, 54vh); height: auto; }}
+  .eco-image {{ display: block; width: 100%; max-height: calc(52 * var(--vh)); object-fit: contain; clip-path: circle(closest-side); }}
+  .eco-vector {{ display: block; width: min(100%, calc(54 * var(--vh))); height: auto; }}
   @media screen and (prefers-reduced-motion: no-preference) {{
     #deck > .slide.is-active .eco-float-in.is-motion-pending {{ opacity: 0; }}
     #deck > .slide.is-active .eco-float-in.is-motion-ready {{
       animation: eco-float-in 1s cubic-bezier(.22,.61,.36,1) backwards;
     }}
     @keyframes eco-float-in {{
-      from {{ opacity: .1; transform: translateY(clamp(32px, 7vh, 72px)); }}
+      from {{ opacity: .1; transform: translateY(clamp(32px, calc(7 * var(--vh)), 72px)); }}
       to {{ opacity: 1; transform: translateY(0); }}
     }}
   }}
-  .eco-svg {{ width: min(100%, 46vh); height: auto; display: block; }}
-  .eco-card {{ flex: 1; display: flex; align-items: center; gap: 1vw; padding: 1.2vh 1.2vw; background: var(--grey-1); border: 1px solid var(--line); border-radius: var(--radius-card); }}
+  .eco-svg {{ width: min(100%, calc(46 * var(--vh))); height: auto; display: block; }}
+  .eco-card {{ flex: 1; display: flex; align-items: center; gap: calc(1 * var(--vw)); padding: calc(1.2 * var(--vh)) calc(1.2 * var(--vw)); background: var(--grey-1); border: 1px solid var(--line); border-radius: var(--radius-card); }}
   .eco-card.is-active {{ background: var(--accent-soft); border: 1.5px solid var(--accent); }}
-  .eco-icon {{ width: clamp(32px, 2.8vw, 42px); height: clamp(32px, 2.8vw, 42px); border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text-secondary); padding: 7px; }}
+  .eco-icon {{ width: clamp(32px, calc(2.8 * var(--vw)), 42px); height: clamp(32px, calc(2.8 * var(--vw)), 42px); border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text-secondary); padding: 7px; }}
   .eco-card.is-active .eco-icon {{ background: var(--accent); border-color: var(--accent); color: #fff; }}
-  .eco-head {{ font-size: clamp(14px, 1.3vw, 20px); font-weight: 600; }}
+  .eco-head {{ font-size: clamp(14px, calc(1.3 * var(--vw)), 20px); font-weight: 600; }}
   .eco-num {{ font-family: ui-monospace, monospace; color: var(--text-helper); margin-right: 4px; }}
   .eco-card.is-active .eco-num {{ color: var(--accent); }}
-  .eco-scope {{ font-size: clamp(12px, 1.05vw, 16px); color: var(--text-secondary); margin-top: 2px; }}
-  .banner-box {{ padding: 1.6vh 1.6vw; background: var(--accent-soft); border-left: 4px solid var(--accent); font-size: clamp(13px, 1.15vw, 18px); font-weight: 500; flex: 0 0 auto; }}
+  .eco-scope {{ font-size: clamp(12px, calc(1.05 * var(--vw)), 16px); color: var(--text-secondary); margin-top: 2px; }}
+  .banner-box {{ padding: calc(1.6 * var(--vh)) calc(1.6 * var(--vw)); background: var(--accent-soft); border-left: 4px solid var(--accent); font-size: clamp(13px, calc(1.15 * var(--vw)), 18px); font-weight: 500; flex: 0 0 auto; }}
 
   /* 2x2 Matrix Quadrant */
-  .matrix-area {{ flex: 1; display: grid; grid-template-columns: auto 1fr; gap: 1.4vw; min-height: 0; }}
-  .matrix-y {{ writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-family: ui-monospace, monospace; font-size: clamp(12px, 1vw, 15px); font-weight: 600; color: var(--text-secondary); letter-spacing: .12em; }}
-  .matrix-grid {{ display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 1.6vw; min-height: 0; }}
-  .quad-card {{ background: var(--grey-1); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 2.2vh 1.8vw; display: flex; flex-direction: column; justify-content: space-between; gap: 1.2vh; }}
+  .matrix-area {{ flex: 1; display: grid; grid-template-columns: auto 1fr; gap: calc(1.4 * var(--vw)); min-height: 0; }}
+  .matrix-y {{ writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-family: ui-monospace, monospace; font-size: clamp(12px, calc(1 * var(--vw)), 15px); font-weight: 600; color: var(--text-secondary); letter-spacing: .12em; }}
+  .matrix-grid {{ display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: calc(1.6 * var(--vw)); min-height: 0; }}
+  .quad-card {{ background: var(--grey-1); border: 1px solid var(--line); border-radius: var(--radius-card); padding: calc(2.2 * var(--vh)) calc(1.8 * var(--vw)); display: flex; flex-direction: column; justify-content: space-between; gap: calc(1.2 * var(--vh)); }}
   .quad-card.is-highlight {{ background: var(--accent-soft); border: 2px solid var(--accent); }}
-  .quad-tag {{ font-family: ui-monospace, monospace; font-size: clamp(11px, .95vw, 14px); font-weight: 700; color: var(--accent); }}
-  .quad-title {{ font-size: clamp(18px, 1.7vw, 26px); font-weight: 700; }}
-  .quad-items {{ display: flex; flex-wrap: wrap; gap: .8vw; }}
-  .quad-pill {{ padding: .6vh 1vw; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font-size: clamp(13px, 1.15vw, 17px); color: var(--text-secondary); }}
-  .matrix-foot {{ display: flex; flex-direction: column; gap: 1vh; flex: 0 0 auto; }}
-  .matrix-x {{ text-align: right; font-family: ui-monospace, monospace; font-size: clamp(12px, 1vw, 15px); font-weight: 600; color: var(--text-secondary); letter-spacing: .08em; }}
+  .quad-tag {{ font-family: ui-monospace, monospace; font-size: clamp(11px, calc(.95 * var(--vw)), 14px); font-weight: 700; color: var(--accent); }}
+  .quad-title {{ font-size: clamp(18px, calc(1.7 * var(--vw)), 26px); font-weight: 700; }}
+  .quad-items {{ display: flex; flex-wrap: wrap; gap: calc(.8 * var(--vw)); }}
+  .quad-pill {{ padding: calc(.6 * var(--vh)) calc(1 * var(--vw)); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; font-size: clamp(13px, calc(1.15 * var(--vw)), 17px); color: var(--text-secondary); }}
+  .matrix-foot {{ display: flex; flex-direction: column; gap: calc(1 * var(--vh)); flex: 0 0 auto; }}
+  .matrix-x {{ text-align: right; font-family: ui-monospace, monospace; font-size: clamp(12px, calc(1 * var(--vw)), 15px); font-weight: 600; color: var(--text-secondary); letter-spacing: .08em; }}
 
   /* Funnel (65/35 Data-Dense Layout) */
-  .funnel-split {{ flex: 1; display: grid; grid-template-columns: 1.45fr 1px 1fr; gap: 2.8vw; min-height: 0; align-items: stretch; }}
-  .funnel-stack {{ display: flex; flex-direction: column; justify-content: space-evenly; gap: 2vh; }}
-  .funnel-row {{ display: flex; align-items: center; gap: 1.2vw; }}
-  .funnel-bar {{ display: flex; align-items: center; justify-content: space-between; padding: 2vh 1.6vw; background: var(--grey-1); border: 1.5px solid var(--line); border-radius: var(--radius-card); min-width: 34%; }}
+  .funnel-split {{ flex: 1; display: grid; grid-template-columns: 1.45fr 1px 1fr; gap: calc(2.8 * var(--vw)); min-height: 0; align-items: stretch; }}
+  .funnel-stack {{ display: flex; flex-direction: column; justify-content: space-evenly; gap: calc(2 * var(--vh)); }}
+  .funnel-row {{ display: flex; align-items: center; gap: calc(1.2 * var(--vw)); }}
+  .funnel-bar {{ display: flex; align-items: center; justify-content: space-between; padding: calc(2 * var(--vh)) calc(1.6 * var(--vw)); background: var(--grey-1); border: 1.5px solid var(--line); border-radius: var(--radius-card); min-width: 34%; }}
   .funnel-bar.is-highlight {{ background: var(--accent); border-color: var(--accent); color: #fff; }}
-  .funnel-lbl {{ font-size: clamp(14px, 1.25vw, 19px); font-weight: 600; }}
-  .funnel-val {{ font-family: ui-monospace, monospace; font-size: clamp(15px, 1.35vw, 21px); font-weight: 700; }}
-  .funnel-rate {{ font-family: ui-monospace, monospace; font-size: clamp(12px, 1.05vw, 16px); color: var(--text-secondary); white-space: nowrap; }}
+  .funnel-lbl {{ font-size: clamp(14px, calc(1.25 * var(--vw)), 19px); font-weight: 600; }}
+  .funnel-val {{ font-family: ui-monospace, monospace; font-size: clamp(15px, calc(1.35 * var(--vw)), 21px); font-weight: 700; }}
+  .funnel-rate {{ font-family: ui-monospace, monospace; font-size: clamp(12px, calc(1.05 * var(--vw)), 16px); color: var(--text-secondary); white-space: nowrap; }}
   .funnel-rate.is-highlight {{ color: var(--accent); font-weight: 700; }}
-  .insight-col {{ display: flex; flex-direction: column; gap: 1.8vh; min-height: 0; }}
-  .insight-stack {{ flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 1.6vh; }}
-  .insight-card {{ padding: 1.8vh 1.4vw; background: var(--grey-1); border-left: 3px solid var(--line); border-radius: var(--radius-card); display: flex; flex-direction: column; gap: .6vh; }}
+  .insight-col {{ display: flex; flex-direction: column; gap: calc(1.8 * var(--vh)); min-height: 0; }}
+  .insight-stack {{ flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: calc(1.6 * var(--vh)); }}
+  .insight-card {{ padding: calc(1.8 * var(--vh)) calc(1.4 * var(--vw)); background: var(--grey-1); border-left: 3px solid var(--line); border-radius: var(--radius-card); display: flex; flex-direction: column; gap: calc(.6 * var(--vh)); }}
   .insight-card.is-accent {{ background: var(--accent-soft); border-left: 4px solid var(--accent); }}
-  .insight-title {{ font-size: clamp(15px, 1.35vw, 20px); font-weight: 700; }}
-  .insight-desc {{ font-size: clamp(13px, 1.1vw, 17px); color: var(--text-secondary); line-height: 1.45; }}
+  .insight-title {{ font-size: clamp(15px, calc(1.35 * var(--vw)), 20px); font-weight: 700; }}
+  .insight-desc {{ font-size: clamp(13px, calc(1.1 * var(--vw)), 17px); color: var(--text-secondary); line-height: 1.45; }}
 
   /* Comparison Scorecard */
   .score-wrap {{ flex: 1; display: flex; align-items: center; min-height: 0; }}
-  .score-table {{ width: 100%; height: 100%; border-collapse: separate; border-spacing: .8vw 0; table-layout: fixed; }}
-  .score-table th, .score-table td {{ padding: 2vh 1.4vw; text-align: center; border-bottom: 1px solid var(--line); font-size: clamp(14px, 1.25vw, 19px); }}
+  .score-table {{ width: 100%; height: 100%; border-collapse: separate; border-spacing: calc(.8 * var(--vw)) 0; table-layout: fixed; }}
+  .score-table th, .score-table td {{ padding: calc(2 * var(--vh)) calc(1.4 * var(--vw)); text-align: center; border-bottom: 1px solid var(--line); font-size: clamp(14px, calc(1.25 * var(--vw)), 19px); }}
   .score-table th {{ font-weight: 700; background: var(--grey-1); border-top: 2px solid var(--line); }}
   .score-table th:first-child, .score-table td:first-child {{ text-align: left; font-weight: 600; color: var(--text-secondary); }}
   .score-table th.is-rec {{ background: var(--accent); color: #fff; border-top: 3px solid var(--accent); }}
@@ -1049,25 +1105,25 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   .score-table tbody tr:last-child td.is-rec {{ border-bottom: 2px solid var(--accent); }}
 
   /* Timeline & Action */
-  .roadmap-body {{ gap: 2.8vh; }}
-  .timeline-row {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4vw; flex: 0 0 auto; padding-top: 1vh; }}
-  .phase-col {{ display: flex; flex-direction: column; gap: 1.2vh; }}
-  .phase-head {{ display: flex; align-items: center; gap: 1vw; }}
-  .phase-num {{ font-size: clamp(22px, 2.2vw, 34px); font-weight: 600; color: #9aa7b8; }}
+  .roadmap-body {{ gap: calc(2.8 * var(--vh)); }}
+  .timeline-row {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(2.4 * var(--vw)); flex: 0 0 auto; padding-top: calc(1 * var(--vh)); }}
+  .phase-col {{ display: flex; flex-direction: column; gap: calc(1.2 * var(--vh)); }}
+  .phase-head {{ display: flex; align-items: center; gap: calc(1 * var(--vw)); }}
+  .phase-num {{ font-size: clamp(22px, calc(2.2 * var(--vw)), 34px); font-weight: 600; color: #9aa7b8; }}
   .phase-col.is-current .phase-num, .phase-col.is-current .phase-name {{ color: var(--accent); }}
   .phase-line {{ flex: 1; height: 2px; background: var(--line); display: flex; align-items: center; justify-content: center; }}
   .phase-col.is-current .phase-line {{ background: var(--accent); }}
   .phase-dot {{ width: 11px; height: 11px; border-radius: 50%; background: #c2cddc; }}
   .phase-col.is-current .phase-dot {{ background: var(--accent); }}
-  .phase-name {{ font-size: clamp(16px, 1.5vw, 23px); font-weight: 600; color: var(--text-secondary); }}
-  .tag-row {{ display: flex; gap: .7vw; flex-wrap: wrap; }}
-  .mini-tag {{ font-family: ui-monospace, monospace; font-size: clamp(11px, .95vw, 14px); padding: .5vh .9vw; background: var(--grey-1); border: 1px solid var(--line); border-radius: 4px; }}
-  .ask-box {{ flex: 1; background: #fff; border: 1.5px solid var(--accent); border-top: 4px solid var(--accent); border-radius: var(--radius-card); padding: 2.4vh 2vw; display: flex; flex-direction: column; justify-content: space-between; gap: 1.6vh; }}
-  .ask-title {{ font-size: clamp(16px, 1.55vw, 23px); font-weight: 700; }}
-  .ask-list {{ flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 1.2vh; }}
-  .ask-row {{ display: flex; align-items: center; gap: 1.2vw; }}
-  .ask-num {{ width: clamp(40px, 3.4vw, 52px); height: clamp(36px, 4.8vh, 48px); display: flex; align-items: center; justify-content: center; background: var(--accent-soft); border: 1px solid var(--line); border-radius: 6px; font-weight: 700; font-size: clamp(15px, 1.3vw, 20px); color: var(--accent); flex-shrink: 0; }}
-  .ask-text {{ flex: 1; padding: 1.3vh 1.4vw; background: var(--accent-soft); border-radius: 6px; font-size: clamp(14px, 1.3vw, 20px); }}
+  .phase-name {{ font-size: clamp(16px, calc(1.5 * var(--vw)), 23px); font-weight: 600; color: var(--text-secondary); }}
+  .tag-row {{ display: flex; gap: calc(.7 * var(--vw)); flex-wrap: wrap; }}
+  .mini-tag {{ font-family: ui-monospace, monospace; font-size: clamp(11px, calc(.95 * var(--vw)), 14px); padding: calc(.5 * var(--vh)) calc(.9 * var(--vw)); background: var(--grey-1); border: 1px solid var(--line); border-radius: 4px; }}
+  .ask-box {{ flex: 1; background: #fff; border: 1.5px solid var(--accent); border-top: 4px solid var(--accent); border-radius: var(--radius-card); padding: calc(2.4 * var(--vh)) calc(2 * var(--vw)); display: flex; flex-direction: column; justify-content: space-between; gap: calc(1.6 * var(--vh)); }}
+  .ask-title {{ font-size: clamp(16px, calc(1.55 * var(--vw)), 23px); font-weight: 700; }}
+  .ask-list {{ flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: calc(1.2 * var(--vh)); }}
+  .ask-row {{ display: flex; align-items: center; gap: calc(1.2 * var(--vw)); }}
+  .ask-num {{ width: clamp(40px, calc(3.4 * var(--vw)), 52px); height: clamp(36px, calc(4.8 * var(--vh)), 48px); display: flex; align-items: center; justify-content: center; background: var(--accent-soft); border: 1px solid var(--line); border-radius: 6px; font-weight: 700; font-size: clamp(15px, calc(1.3 * var(--vw)), 20px); color: var(--accent); flex-shrink: 0; }}
+  .ask-text {{ flex: 1; padding: calc(1.3 * var(--vh)) calc(1.4 * var(--vw)); background: var(--accent-soft); border-radius: 6px; font-size: clamp(14px, calc(1.3 * var(--vw)), 20px); }}
 
   /* Scaled ESC Grid Overview */
   #overview {{ position: fixed; inset: 0; z-index: 100; background: rgba(243,244,246,.97); backdrop-filter: blur(10px); display: none; overflow-y: auto; padding: 32px 36px 60px; }}
@@ -1079,8 +1135,8 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   .ov-item {{ background: #fff; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; cursor: pointer; transition: border-color .18s, transform .18s; }}
   .ov-item:hover {{ border-color: var(--accent); transform: translateY(-2px); }}
   .ov-item.is-current {{ border-color: var(--accent); box-shadow: 0 8px 24px rgba(29,78,216,.14); }}
-  .ov-thumb {{ position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--paper); pointer-events: none; }}
-  .ov-thumb > .slide {{ position: absolute; top: 0; left: 0; width: 1280px !important; height: 720px !important; opacity: 1 !important; transform-origin: top left; pointer-events: none; }}
+  .ov-thumb {{ position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--paper); pointer-events: none; --vw: 12.8px; --vh: 7.2px; }}
+  .ov-thumb > .slide {{ position: absolute !important; inset: auto !important; top: 0 !important; left: 0 !important; width: 1280px !important; height: 720px !important; opacity: 1 !important; transform-origin: top left !important; pointer-events: none !important; }}
   .ov-thumb .card {{ box-shadow: none; border: none; }}
   .ov-cap {{ padding: 9px 12px; font-size: 13px; font-weight: 500; color: var(--text-primary); border-top: 1px solid var(--line-subtle); display: flex; justify-content: space-between; gap: 8px; }}
   .ov-cap span:first-child {{ font-family: ui-monospace, monospace; color: var(--accent); font-weight: 700; }}
@@ -1090,6 +1146,7 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   /* 16:9 Vector PDF Print Export */
   @page {{ size: 1280px 720px; margin: 0; }}
   @media print {{
+    :root {{ --vw: 12.8px; --vh: 7.2px; }}
     html, body {{ display: block; width: 1280px; height: auto; background: var(--paper); overflow: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
     .dock, .edit-bar, #presenterOverlay, #audienceInk, #audienceCover, #overview, .eco-tooltip, .eco-hit-layer, .block-tooltip {{ display: none !important; }}
     .stage {{ display: block; width: 1280px; height: auto; padding: 0; }}
@@ -1199,8 +1256,29 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   const syncStorageKey = 'exec-ppt-sync-msg:' + location.pathname + ':' + sessionId;
   const noteStoragePrefix = 'exec-ppt-note:' + location.pathname + ':';
   const noteSizeKey = 'exec-ppt-note-size';
-  let bc = null, transportInit = false, audienceWin = null, popupBlocked = false;
+  const pvPrefsKey = 'exec-ppt-pv-prefs:' + location.pathname;
+  let bc = null, transportInit = false, audienceWin = null, popupBlocked = false, pvResizeObs = null;
   let audienceOpenedAt = 0, lastAckAt = 0, screenMode = 'normal';
+  function readStoredValue(key) {{
+    try {{ return localStorage.getItem(key); }}
+    catch (_) {{ return null; }}
+  }}
+  function loadPresenterPrefs() {{
+    const cfg = (deckData && deckData.presenter) || {{}};
+    const base = {{
+      timerMode: ['off', 'stopwatch', 'countdown'].includes(cfg.timerMode) ? cfg.timerMode : 'off',
+      countdownMinutes: Math.max(1, Math.min(180, Number(cfg.countdownMinutes) || 15)),
+      rehearsal: Boolean(cfg.rehearsal),
+      showNextSlide: cfg.showNextSlide !== false,
+    }};
+    try {{
+      const saved = JSON.parse(readStoredValue(pvPrefsKey) || 'null');
+      if (saved && typeof saved === 'object') Object.assign(base, saved);
+    }} catch (_) {{}}
+    return base;
+  }}
+  const pvPrefs = loadPresenterPrefs();
+  function savePresenterPrefs() {{ try {{ localStorage.setItem(pvPrefsKey, JSON.stringify(pvPrefs)); }} catch (_) {{}} }}
   let pvNoteSize = Number(readStoredValue(noteSizeKey) || 16);
   let renderedNoteId = '', noteSaveTimer = 0;
   let timerRunning = false, totalElapsed = 0, totalStart = 0, slideElapsed = [], slideStart = 0, timedIdx = 0;
@@ -1208,13 +1286,10 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   let laserPt = null, audienceLaserPt = null, laserHideAt = 0, audienceLaserHideAt = 0, lastLaserSent = 0;
   const seenNonces = new Set();
 
-  function readStoredValue(key) {{
-    try {{ return localStorage.getItem(key); }}
-    catch (_) {{ return null; }}
-  }}
   function formatDuration(ms) {{
-    const s = Math.floor(Math.max(0, ms) / 1000);
-    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    const neg = ms < 0;
+    const s = Math.floor(Math.abs(ms) / 1000);
+    return (neg ? '-' : '') + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   }}
   function defaultNoteText(slideObj) {{
     const n = (slideObj && slideObj.speakerNotes) || {{}};
@@ -1397,14 +1472,61 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
     if (!vp || !box || !list[slideIndex]) return;
     const availW = vp.clientWidth, availH = vp.clientHeight;
     if (!availW || !availH) return;
-    const boxW = Math.min(availW, availH * (16 / 9)), boxH = boxW * (9 / 16);
+    const pad = availW > 80 && availH > 60 ? 8 : 0;
+    const boxW = Math.max(1, Math.min(availW - pad, (availH - pad) * (16 / 9))), boxH = boxW * (9 / 16);
     box.style.width = boxW + 'px'; box.style.height = boxH + 'px';
     const clone = list[slideIndex].cloneNode(true);
     clone.classList.add('is-active');
     clone.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
+    clone.querySelectorAll('.eco-float-in').forEach(el => el.classList.remove('is-motion-pending', 'is-motion-ready'));
     clone.style.transform = 'scale(' + (boxW / 1280) + ')';
     box.replaceChildren(clone);
     if (syncInk) {{ sizeCanvas(document.getElementById('pvInkCanvas'), boxW, boxH); renderAllInks(); }}
+  }}
+  function fitPresenterThumbnails() {{
+    if (mode !== 'presenter') return;
+    const total = getSlides().length;
+    mountPreviewInto('pvCurViewport', 'pvCurStage', idx, true);
+    if (pvPrefs.showNextSlide && idx < total - 1) mountPreviewInto('pvNextViewport', 'pvNextStage', idx + 1, false);
+  }}
+  function initPresenterResizeObserver() {{
+    if (pvResizeObs || typeof ResizeObserver === 'undefined') return;
+    pvResizeObs = new ResizeObserver(() => requestAnimationFrame(fitPresenterThumbnails));
+    const cv = document.getElementById('pvCurViewport'), nv = document.getElementById('pvNextViewport');
+    if (cv) pvResizeObs.observe(cv);
+    if (nv) pvResizeObs.observe(nv);
+  }}
+  function applyPresenterPrefs() {{
+    const overlay = document.getElementById('presenterOverlay');
+    const hasTimer = pvPrefs.timerMode !== 'off' || pvPrefs.rehearsal;
+    overlay?.classList.toggle('has-timer', hasTimer);
+    overlay?.classList.toggle('is-hide-next', !pvPrefs.showNextSlide);
+    const sel = document.getElementById('pvTimerModeSelect'); if (sel) sel.value = pvPrefs.timerMode;
+    const cIn = document.getElementById('pvCountdownInput'); if (cIn) cIn.value = String(pvPrefs.countdownMinutes);
+    const cRow = document.getElementById('pvCountdownRow'); if (cRow) cRow.style.display = pvPrefs.timerMode === 'countdown' ? 'flex' : 'none';
+    const rChk = document.getElementById('pvRehearsalToggle'); if (rChk) rChk.checked = pvPrefs.rehearsal;
+    const nChk = document.getElementById('pvNextToggle'); if (nChk) nChk.checked = pvPrefs.showNextSlide;
+    const sBtn = document.getElementById('pvTimerSettingsBtn');
+    if (sBtn) sBtn.classList.toggle('is-active', hasTimer);
+    const pWrap = document.getElementById('pvPrimaryClockWrap');
+    if (pWrap) pWrap.style.display = pvPrefs.timerMode === 'off' ? 'none' : 'flex';
+    const pLbl = document.getElementById('pvPrimaryClockLabel');
+    if (pLbl) pLbl.textContent = pvPrefs.timerMode === 'countdown' ? '倒计时剩余' : '总时长';
+    const rWrap = document.getElementById('pvRehearsalWrap');
+    if (rWrap) rWrap.style.display = pvPrefs.rehearsal ? 'block' : 'none';
+    renderTimers();
+    requestAnimationFrame(fitPresenterThumbnails);
+  }}
+  function renderRehearsalLog() {{
+    const pop = document.getElementById('pvRehearsalPopover');
+    if (!pop) return;
+    const list = getSlides(), now = Date.now();
+    const rows = list.map((s, i) => {{
+      const ms = (slideElapsed[i] || 0) + (timerRunning && timedIdx === i ? now - slideStart : 0);
+      const title = (s.dataset.title || ('第 ' + (i + 1) + ' 页')).slice(0, 14);
+      return '<div class="pv-reh-row"><span>' + String(i + 1).padStart(2, '0') + ' ' + title + '</span><strong>' + formatDuration(ms) + '</strong></div>';
+    }});
+    pop.innerHTML = '<div class="pv-pop-title"><span>排练单页耗时</span><span>共 ' + list.length + ' 页</span></div>' + rows.join('');
   }}
   function renderPresenterView() {{
     if (mode !== 'presenter') return;
@@ -1430,10 +1552,8 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
       editor.scrollTop = 0;
       document.getElementById('pvSavedState').textContent = '已保存';
     }}
-    requestAnimationFrame(() => {{
-      mountPreviewInto('pvCurViewport', 'pvCurStage', idx, true);
-      if (idx < total - 1) mountPreviewInto('pvNextViewport', 'pvNextStage', idx + 1, false);
-    }});
+    fitPresenterThumbnails();
+    requestAnimationFrame(fitPresenterThumbnails);
     updateSyncBadge();
     renderTimers();
   }}
@@ -1444,13 +1564,24 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
     totalStart = now; slideStart = now;
   }}
   function renderTimers() {{
+    if (pvPrefs.timerMode === 'off' && !pvPrefs.rehearsal) return;
     const now = Date.now();
     const curTotal = totalElapsed + (timerRunning ? now - totalStart : 0);
     const curPage = (slideElapsed[idx] || 0) + (timerRunning && timedIdx === idx ? now - slideStart : 0);
     const tc = document.getElementById('pvTotalClock'), sc = document.getElementById('pvSlideClock'), tb = document.getElementById('pvTimerToggleBtn');
-    if (tc) tc.textContent = formatDuration(curTotal);
+    if (tc) {{
+      if (pvPrefs.timerMode === 'countdown') {{
+        const rem = pvPrefs.countdownMinutes * 60000 - curTotal;
+        tc.textContent = formatDuration(rem);
+        tc.classList.toggle('is-overtime', rem < 0);
+      }} else {{
+        tc.textContent = formatDuration(curTotal);
+        tc.classList.remove('is-overtime');
+      }}
+    }}
     if (sc) sc.textContent = formatDuration(curPage);
-    if (tb) tb.textContent = timerRunning ? '暂停计时' : (curTotal > 0 ? '继续计时' : '开始计时');
+    if (tb) tb.textContent = timerRunning ? '暂停' : (curTotal > 0 ? '继续' : '开始');
+    if (pvPrefs.rehearsal && document.getElementById('pvRehearsalPopover')?.classList.contains('is-open')) renderRehearsalLog();
   }}
   function setNoteSize(val) {{
     pvNoteSize = Math.max(13, Math.min(26, val));
@@ -1468,6 +1599,8 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
     document.title = '演讲者视图 · ' + originalTitle;
     setNoteSize(pvNoteSize);
     timedIdx = idx; slideStart = Date.now();
+    initPresenterResizeObserver();
+    applyPresenterPrefs();
     renderPresenterView();
     if (openAudience) openAudienceWindow();
   }}
@@ -1545,6 +1678,7 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
       thumb.className = 'ov-thumb';
       const clone = s.cloneNode(true);
       clone.classList.add('is-active');
+      clone.querySelectorAll('.eco-float-in').forEach(el => el.classList.remove('is-motion-pending', 'is-motion-ready'));
       thumb.appendChild(clone);
       const cap = document.createElement('div');
       cap.className = 'ov-cap';
@@ -1750,6 +1884,49 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   document.getElementById('pvNoteLarger')?.addEventListener('click', () => setNoteSize(pvNoteSize + 1));
   document.getElementById('pvClearInkBtn')?.addEventListener('click', () => clearInks(true));
   document.querySelectorAll('[data-pv-tool]').forEach(btn => btn.addEventListener('click', () => setInkTool(btn.dataset.pvTool)));
+  document.getElementById('pvTimerSettingsBtn')?.addEventListener('click', (e) => {{
+    e.stopPropagation();
+    document.getElementById('pvSettingsPopover')?.classList.toggle('is-open');
+  }});
+  document.getElementById('pvSettingsCloseBtn')?.addEventListener('click', () => document.getElementById('pvSettingsPopover')?.classList.remove('is-open'));
+  document.getElementById('pvTimerModeSelect')?.addEventListener('change', (e) => {{
+    pvPrefs.timerMode = e.target.value;
+    if (pvPrefs.timerMode === 'off' && !pvPrefs.rehearsal) {{ commitTimer(); timerRunning = false; }}
+    savePresenterPrefs(); applyPresenterPrefs();
+  }});
+  document.getElementById('pvCountdownInput')?.addEventListener('change', (e) => {{
+    pvPrefs.countdownMinutes = Math.max(1, Math.min(180, Number(e.target.value) || 15));
+    savePresenterPrefs(); applyPresenterPrefs();
+  }});
+  document.getElementById('pvRehearsalToggle')?.addEventListener('change', (e) => {{
+    pvPrefs.rehearsal = Boolean(e.target.checked);
+    if (pvPrefs.timerMode === 'off' && !pvPrefs.rehearsal) {{ commitTimer(); timerRunning = false; }}
+    savePresenterPrefs(); applyPresenterPrefs();
+  }});
+  document.getElementById('pvNextToggle')?.addEventListener('change', (e) => {{
+    pvPrefs.showNextSlide = Boolean(e.target.checked);
+    savePresenterPrefs(); applyPresenterPrefs();
+  }});
+  document.getElementById('pvHideNextBtn')?.addEventListener('click', () => {{
+    pvPrefs.showNextSlide = false; savePresenterPrefs(); applyPresenterPrefs();
+  }});
+  document.getElementById('pvRehearsalBtn')?.addEventListener('click', (e) => {{
+    e.stopPropagation();
+    const pop = document.getElementById('pvRehearsalPopover');
+    if (!pop) return;
+    pop.classList.toggle('is-open');
+    if (pop.classList.contains('is-open')) renderRehearsalLog();
+  }});
+  document.getElementById('pvTimerCloseBtn')?.addEventListener('click', () => {{
+    commitTimer(); timerRunning = false;
+    pvPrefs.timerMode = 'off'; pvPrefs.rehearsal = false;
+    document.getElementById('pvRehearsalPopover')?.classList.remove('is-open');
+    savePresenterPrefs(); applyPresenterPrefs();
+  }});
+  document.addEventListener('click', (e) => {{
+    if (!e.target.closest('.pv-settings-wrap')) document.getElementById('pvSettingsPopover')?.classList.remove('is-open');
+    if (!e.target.closest('.pv-rehearsal-wrap')) document.getElementById('pvRehearsalPopover')?.classList.remove('is-open');
+  }});
   document.getElementById('pvTimerToggleBtn')?.addEventListener('click', () => {{
     const now = Date.now();
     if (timerRunning) {{ commitTimer(now); timerRunning = false; }}
@@ -1757,7 +1934,7 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
     renderTimers();
   }});
   document.getElementById('pvTimerResetBtn')?.addEventListener('click', () => {{
-    totalElapsed = 0; slideElapsed = []; totalStart = Date.now(); slideStart = totalStart; timedIdx = idx; renderTimers();
+    totalElapsed = 0; slideElapsed = []; totalStart = Date.now(); slideStart = totalStart; timedIdx = idx; renderTimers(); renderRehearsalLog();
   }});
   document.getElementById('pvNoteEditor')?.addEventListener('input', (e) => {{
     const st = document.getElementById('pvSavedState'); if (st) st.textContent = '保存中…';
@@ -1881,7 +2058,8 @@ def inject_presenter_into_html(raw_html: str, notes_json_str: str | None) -> str
   const syncStorageKey = 'exec-ppt-sync-msg:' + location.pathname + ':' + sessionId;
   const noteStoragePrefix = 'exec-ppt-note:' + location.pathname + ':';
   const noteSizeKey = 'exec-ppt-note-size';
-  let mode = 'deck', idx = 0, bc = null, transportInit = false, audienceWin = null, popupBlocked = false;
+  const pvPrefsKey = 'exec-ppt-pv-prefs:' + location.pathname;
+  let mode = 'deck', idx = 0, bc = null, transportInit = false, audienceWin = null, popupBlocked = false, pvResizeObs = null;
   let audienceOpenedAt = 0, lastAckAt = 0, screenMode = 'normal';
   function readStoredValue(key) {{ try {{ return localStorage.getItem(key); }} catch (_) {{ return null; }} }}
   let pvNoteSize = Number(readStoredValue(noteSizeKey) || 16);
@@ -1898,6 +2076,20 @@ def inject_presenter_into_html(raw_html: str, notes_json_str: str | None) -> str
     try {{ return JSON.parse(el.textContent || '{{}}'); }} catch (_) {{ return {{ slides: [] }}; }}
   }}
   const deckData = getDeckData();
+  function loadPresenterPrefs() {{
+    const cfg = (deckData && deckData.presenter) || {{}};
+    const base = {{
+      timerMode: ['off', 'stopwatch', 'countdown'].includes(cfg.timerMode) ? cfg.timerMode : 'off',
+      countdownMinutes: Math.max(1, Math.min(180, Number(cfg.countdownMinutes) || 15)),
+      rehearsal: Boolean(cfg.rehearsal),
+      showNextSlide: cfg.showNextSlide !== false,
+    }};
+    try {{ const saved = JSON.parse(readStoredValue(pvPrefsKey) || 'null'); if (saved && typeof saved === 'object') Object.assign(base, saved); }} catch (_) {{}}
+    return base;
+  }}
+  const pvPrefs = loadPresenterPrefs();
+  function savePresenterPrefs() {{ try {{ localStorage.setItem(pvPrefsKey, JSON.stringify(pvPrefs)); }} catch (_) {{}} }}
+  function formatClock(ms) {{ const neg = ms < 0, s = Math.floor(Math.abs(ms) / 1000); return (neg ? '-' : '') + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }}
 
   function detectActiveIndex() {{
     const list = getSlides();
@@ -2044,11 +2236,51 @@ def inject_presenter_into_html(raw_html: str, notes_json_str: str | None) -> str
     const vp = document.getElementById(vpId), box = document.getElementById(boxId), list = getSlides();
     if (!vp || !box || !list[slideIndex]) return;
     const availW = vp.clientWidth, availH = vp.clientHeight; if (!availW || !availH) return;
-    const boxW = Math.min(availW, availH * (16 / 9)), boxH = boxW * (9 / 16);
+    const pad = availW > 80 && availH > 60 ? 8 : 0;
+    const boxW = Math.max(1, Math.min(availW - pad, (availH - pad) * (16 / 9))), boxH = boxW * (9 / 16);
     box.style.width = boxW + 'px'; box.style.height = boxH + 'px';
-    const clone = list[slideIndex].cloneNode(true); clone.classList.add('is-active'); clone.style.transform = 'scale(' + (boxW / 1280) + ')';
+    const clone = list[slideIndex].cloneNode(true); clone.classList.add('is-active');
+    clone.querySelectorAll('.eco-float-in').forEach(el => el.classList.remove('is-motion-pending', 'is-motion-ready'));
+    clone.style.transform = 'scale(' + (boxW / 1280) + ')';
     box.replaceChildren(clone);
     if (syncInk) {{ sizeCanvas(document.getElementById('pvInkCanvas'), boxW, boxH); renderAllInks(); }}
+  }}
+  function fitPresenterThumbnails() {{
+    if (mode !== 'presenter') return;
+    const total = getSlides().length;
+    mountPreviewInto('pvCurViewport', 'pvCurStage', idx, true);
+    if (pvPrefs.showNextSlide && idx < total - 1) mountPreviewInto('pvNextViewport', 'pvNextStage', idx + 1, false);
+  }}
+  function initPresenterResizeObserver() {{
+    if (pvResizeObs || typeof ResizeObserver === 'undefined') return;
+    pvResizeObs = new ResizeObserver(() => requestAnimationFrame(fitPresenterThumbnails));
+    const cv = document.getElementById('pvCurViewport'), nv = document.getElementById('pvNextViewport');
+    if (cv) pvResizeObs.observe(cv); if (nv) pvResizeObs.observe(nv);
+  }}
+  function applyPresenterPrefs() {{
+    const overlay = document.getElementById('presenterOverlay'), hasTimer = pvPrefs.timerMode !== 'off' || pvPrefs.rehearsal;
+    overlay?.classList.toggle('has-timer', hasTimer);
+    overlay?.classList.toggle('is-hide-next', !pvPrefs.showNextSlide);
+    const sel = document.getElementById('pvTimerModeSelect'); if (sel) sel.value = pvPrefs.timerMode;
+    const cIn = document.getElementById('pvCountdownInput'); if (cIn) cIn.value = String(pvPrefs.countdownMinutes);
+    const cRow = document.getElementById('pvCountdownRow'); if (cRow) cRow.style.display = pvPrefs.timerMode === 'countdown' ? 'flex' : 'none';
+    const rChk = document.getElementById('pvRehearsalToggle'); if (rChk) rChk.checked = pvPrefs.rehearsal;
+    const nChk = document.getElementById('pvNextToggle'); if (nChk) nChk.checked = pvPrefs.showNextSlide;
+    document.getElementById('pvTimerSettingsBtn')?.classList.toggle('is-active', hasTimer);
+    const pWrap = document.getElementById('pvPrimaryClockWrap'); if (pWrap) pWrap.style.display = pvPrefs.timerMode === 'off' ? 'none' : 'flex';
+    const pLbl = document.getElementById('pvPrimaryClockLabel'); if (pLbl) pLbl.textContent = pvPrefs.timerMode === 'countdown' ? '倒计时剩余' : '总时长';
+    const rWrap = document.getElementById('pvRehearsalWrap'); if (rWrap) rWrap.style.display = pvPrefs.rehearsal ? 'block' : 'none';
+    renderTimers(); requestAnimationFrame(fitPresenterThumbnails);
+  }}
+  function renderRehearsalLog() {{
+    const pop = document.getElementById('pvRehearsalPopover'); if (!pop) return;
+    const list = getSlides(), now = Date.now();
+    const rows = list.map((s, i) => {{
+      const ms = (slideElapsed[i] || 0) + (timerRunning && timedIdx === i ? now - slideStart : 0);
+      const title = (s.dataset.title || ('第 ' + (i + 1) + ' 页')).slice(0, 14);
+      return '<div class="pv-reh-row"><span>' + String(i + 1).padStart(2, '0') + ' ' + title + '</span><strong>' + formatClock(ms) + '</strong></div>';
+    }});
+    pop.innerHTML = '<div class="pv-pop-title"><span>排练单页耗时</span><span>共 ' + list.length + ' 页</span></div>' + rows.join('');
   }}
   function renderPresenterView() {{
     if (mode !== 'presenter') return;
@@ -2072,18 +2304,24 @@ def inject_presenter_into_html(raw_html: str, notes_json_str: str | None) -> str
       editor.value = saved !== null ? saved : defaultNoteText(curSlide);
       editor.scrollTop = 0; document.getElementById('pvSavedState').textContent = '已保存';
     }}
-    requestAnimationFrame(() => {{ mountPreviewInto('pvCurViewport', 'pvCurStage', idx, true); if (idx < total - 1) mountPreviewInto('pvNextViewport', 'pvNextStage', idx + 1, false); }});
+    fitPresenterThumbnails(); requestAnimationFrame(fitPresenterThumbnails);
     updateSyncBadge(); renderTimers();
   }}
   function commitTimer(now = Date.now()) {{
     if (!timerRunning) return; totalElapsed += now - totalStart; slideElapsed[timedIdx] = (slideElapsed[timedIdx] || 0) + (now - slideStart); totalStart = now; slideStart = now;
   }}
   function renderTimers() {{
+    if (pvPrefs.timerMode === 'off' && !pvPrefs.rehearsal) return;
     const now = Date.now(), curTotal = totalElapsed + (timerRunning ? now - totalStart : 0);
     const curPage = (slideElapsed[idx] || 0) + (timerRunning && timedIdx === idx ? now - slideStart : 0);
     const tc = document.getElementById('pvTotalClock'), sc = document.getElementById('pvSlideClock'), tb = document.getElementById('pvTimerToggleBtn');
-    if (tc) tc.textContent = formatDuration(curTotal); if (sc) sc.textContent = formatDuration(curPage);
-    if (tb) tb.textContent = timerRunning ? '暂停计时' : (curTotal > 0 ? '继续计时' : '开始计时');
+    if (tc) {{
+      if (pvPrefs.timerMode === 'countdown') {{ const rem = pvPrefs.countdownMinutes * 60000 - curTotal; tc.textContent = formatClock(rem); tc.classList.toggle('is-overtime', rem < 0); }}
+      else {{ tc.textContent = formatClock(curTotal); tc.classList.remove('is-overtime'); }}
+    }}
+    if (sc) sc.textContent = formatClock(curPage);
+    if (tb) tb.textContent = timerRunning ? '暂停' : (curTotal > 0 ? '继续' : '开始');
+    if (pvPrefs.rehearsal && document.getElementById('pvRehearsalPopover')?.classList.contains('is-open')) renderRehearsalLog();
   }}
   function setNoteSize(val) {{ pvNoteSize = Math.max(13, Math.min(26, val)); document.documentElement.style.setProperty('--pv-note-size', pvNoteSize + 'px'); try {{ localStorage.setItem(noteSizeKey, String(pvNoteSize)); }} catch (_) {{}} }}
   function enterPresenter(openAudience = true) {{
@@ -2091,7 +2329,8 @@ def inject_presenter_into_html(raw_html: str, notes_json_str: str | None) -> str
     idx = detectActiveIndex(); mode = 'presenter'; initTransport();
     document.body.classList.add('is-presenter'); document.title = '演讲者视图 · ' + originalTitle;
     setNoteSize(pvNoteSize); timedIdx = idx; slideStart = Date.now();
-    renderPresenterView(); if (openAudience) openAudienceWindow();
+    initPresenterResizeObserver(); applyPresenterPrefs(); renderPresenterView();
+    if (openAudience) openAudienceWindow();
   }}
   function exitPresenter() {{
     if (mode !== 'presenter') return;
@@ -2117,12 +2356,22 @@ def inject_presenter_into_html(raw_html: str, notes_json_str: str | None) -> str
   document.getElementById('pvNoteLarger')?.addEventListener('click', () => setNoteSize(pvNoteSize + 1));
   document.getElementById('pvClearInkBtn')?.addEventListener('click', () => clearInks(true));
   document.querySelectorAll('[data-pv-tool]').forEach(btn => btn.addEventListener('click', () => setInkTool(btn.dataset.pvTool)));
+  document.getElementById('pvTimerSettingsBtn')?.addEventListener('click', (e) => {{ e.stopPropagation(); document.getElementById('pvSettingsPopover')?.classList.toggle('is-open'); }});
+  document.getElementById('pvSettingsCloseBtn')?.addEventListener('click', () => document.getElementById('pvSettingsPopover')?.classList.remove('is-open'));
+  document.getElementById('pvTimerModeSelect')?.addEventListener('change', (e) => {{ pvPrefs.timerMode = e.target.value; if (pvPrefs.timerMode === 'off' && !pvPrefs.rehearsal) {{ commitTimer(); timerRunning = false; }} savePresenterPrefs(); applyPresenterPrefs(); }});
+  document.getElementById('pvCountdownInput')?.addEventListener('change', (e) => {{ pvPrefs.countdownMinutes = Math.max(1, Math.min(180, Number(e.target.value) || 15)); savePresenterPrefs(); applyPresenterPrefs(); }});
+  document.getElementById('pvRehearsalToggle')?.addEventListener('change', (e) => {{ pvPrefs.rehearsal = Boolean(e.target.checked); if (pvPrefs.timerMode === 'off' && !pvPrefs.rehearsal) {{ commitTimer(); timerRunning = false; }} savePresenterPrefs(); applyPresenterPrefs(); }});
+  document.getElementById('pvNextToggle')?.addEventListener('change', (e) => {{ pvPrefs.showNextSlide = Boolean(e.target.checked); savePresenterPrefs(); applyPresenterPrefs(); }});
+  document.getElementById('pvHideNextBtn')?.addEventListener('click', () => {{ pvPrefs.showNextSlide = false; savePresenterPrefs(); applyPresenterPrefs(); }});
+  document.getElementById('pvRehearsalBtn')?.addEventListener('click', (e) => {{ e.stopPropagation(); const pop = document.getElementById('pvRehearsalPopover'); if (!pop) return; pop.classList.toggle('is-open'); if (pop.classList.contains('is-open')) renderRehearsalLog(); }});
+  document.getElementById('pvTimerCloseBtn')?.addEventListener('click', () => {{ commitTimer(); timerRunning = false; pvPrefs.timerMode = 'off'; pvPrefs.rehearsal = false; document.getElementById('pvRehearsalPopover')?.classList.remove('is-open'); savePresenterPrefs(); applyPresenterPrefs(); }});
+  document.addEventListener('click', (e) => {{ if (!e.target.closest('.pv-settings-wrap')) document.getElementById('pvSettingsPopover')?.classList.remove('is-open'); if (!e.target.closest('.pv-rehearsal-wrap')) document.getElementById('pvRehearsalPopover')?.classList.remove('is-open'); }});
   document.getElementById('pvTimerToggleBtn')?.addEventListener('click', () => {{
     const now = Date.now();
     if (timerRunning) {{ commitTimer(now); timerRunning = false; }} else {{ totalStart = now; slideStart = now; timedIdx = idx; timerRunning = true; }}
     renderTimers();
   }});
-  document.getElementById('pvTimerResetBtn')?.addEventListener('click', () => {{ totalElapsed = 0; slideElapsed = []; totalStart = Date.now(); slideStart = totalStart; timedIdx = idx; renderTimers(); }});
+  document.getElementById('pvTimerResetBtn')?.addEventListener('click', () => {{ totalElapsed = 0; slideElapsed = []; totalStart = Date.now(); slideStart = totalStart; timedIdx = idx; renderTimers(); renderRehearsalLog(); }});
   document.getElementById('pvNoteEditor')?.addEventListener('input', (e) => {{
     const st = document.getElementById('pvSavedState'); if (st) st.textContent = '保存中…';
     clearTimeout(noteSaveTimer);

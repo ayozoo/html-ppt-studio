@@ -21,9 +21,17 @@
     "targetVisibleCharsPerSlide": "60-110",
     "policy": "屏幕仅保留核心结论、关键指标、视觉节点与行动项；详细说明统一下沉至 speakerNotes。"
   },
+  "presenter": {
+    "timerMode": "off",
+    "countdownMinutes": 15,
+    "rehearsal": false,
+    "showNextSlide": true
+  },
   "slides": []
 }
 ```
+
+> `presenter` 为可选字段（默认 `timerMode: "off"`、`rehearsal: false` 极简无计时栏，`showNextSlide: true`）；演讲者也可在视图顶部「计时 / 排练」中实时切换正计时（`stopwatch`）、倒计时（`countdown`）、排练模式或点击计时栏「× 关闭」。
 
 ## 通用版面组件模式
 

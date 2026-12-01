@@ -159,6 +159,10 @@ def validate(html_path: pathlib.Path, json_path: pathlib.Path | None, exported: 
         errors.append("Missing 16:9 @page print PDF rule.")
     if 'id="presenterOverlay"' not in raw_html or "mode === 'audience'" not in raw_html:
         errors.append("Missing dual-screen Presenter View (#presenterOverlay + audience sync mode).")
+    if "--vw: 12.8px; --vh: 7.2px;" not in raw_html:
+        errors.append("Presenter View / overview thumbnails must isolate 1280x720 viewport units (--vw: 12.8px; --vh: 7.2px;).")
+    if 'id="pvTimerSettingsBtn"' not in raw_html or 'id="pvTimerCloseBtn"' not in raw_html:
+        errors.append("Presenter View must provide optional timer/rehearsal settings (#pvTimerSettingsBtn) and a close button (#pvTimerCloseBtn).")
 
     # 5. Non-overlapping control dock & clean export contract
     if exported:
