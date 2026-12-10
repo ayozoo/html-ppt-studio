@@ -126,6 +126,14 @@ def _summarize_blocks(blocks: list[dict]) -> list[str]:
             ret = blk.get("return")
             ret_txt = f"；回退：{ret.get('label', '')}" if isinstance(ret, dict) and ret.get("label") else ""
             out.append(f"{title}：{lanes}{ret_txt}".strip("："))
+        elif kind == "chart":
+            labels = blk.get("labels") or []
+            unit = blk.get("unit") or ""
+            raw_series = blk.get("series") or ([{"name": "数值", "data": blk.get("values") or []}] if blk.get("values") else [])
+            if raw_series:
+                first_data = raw_series[0].get("data") or []
+                pairs = " / ".join(f"{lb}:{val}{unit}" for lb, val in zip(labels, first_data))
+                out.append(f"[图表·{blk.get('chartType', 'bar')}] {title}：{pairs}".strip("："))
     return [ln for ln in out if ln.strip()]
 
 
@@ -262,7 +270,23 @@ def format_speaker_notes(slide: dict) -> str:
     return "\n\n".join(parts)
 
 
-def set_placeholder_text(slide_obj, ph_idx: int, lines: list[str]) -> bool:
+PPTX_FONT_MAP = {"sans": "PingFang SC", "serif": "Songti SC", "mono": "SF Mono"}
+PPTX_ALIGN_MAP = {"left": "l", "center": "ctr", "right": "r"}
+EMU_PER_PX = 9525
+
+
+def _norm_hex6(val: str | None, fallback: str) -> str:
+    if isinstance(val, str):
+        h = val.strip().lstrip("#")
+        if len(h) == 3 and all(c in "0123456789abcdefABCDEF" for c in h):
+            return "".join(c * 2 for c in h).upper()
+        if len(h) == 6 and all(c in "0123456789abcdefABCDEF" for c in h):
+            return h.upper()
+    return fallback
+
+
+def set_placeholder_text(slide_obj, ph_idx: int, lines: list[str], overrides: dict | None = None) -> bool:
+    ovr = overrides if isinstance(overrides, dict) else {}
     for ph in slide_obj.placeholders:
         if ph.placeholder_format.idx == ph_idx:
             tf = ph.text_frame
@@ -270,6 +294,39 @@ def set_placeholder_text(slide_obj, ph_idx: int, lines: list[str]) -> bool:
             for i, line in enumerate(lines):
                 p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
                 p.text = line
+                if ovr:
+                    try:
+                        from pptx.dml.color import RGBColor  # type: ignore
+                        from pptx.enum.text import PP_ALIGN  # type: ignore
+                        from pptx.util import Pt  # type: ignore
+                        al = ovr.get("align")
+                        if al in ("left", "center", "right"):
+                            p.alignment = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIGHT}[al]
+                        lh = ovr.get("lineHeight")
+                        if isinstance(lh, (int, float)) and not isinstance(lh, bool) and 1.0 <= lh <= 2.5:
+                            p.line_spacing = float(lh)
+                        for run in p.runs:
+                            ff = ovr.get("fontFamily")
+                            if ff in PPTX_FONT_MAP:
+                                run.font.name = PPTX_FONT_MAP[ff]
+                            fs = ovr.get("fontSize")
+                            if isinstance(fs, (int, float)) and not isinstance(fs, bool) and 10 <= fs <= 96:
+                                run.font.size = Pt(max(8, round(fs * 0.75)))
+                            if isinstance(ovr.get("bold"), bool):
+                                run.font.bold = ovr["bold"]
+                            if isinstance(ovr.get("italic"), bool):
+                                run.font.italic = ovr["italic"]
+                            hx = _norm_hex6(ovr.get("color"), "")
+                            if hx:
+                                run.font.color.rgb = RGBColor.from_string(hx)
+                    except Exception:
+                        pass
+            ox = ovr.get("offsetX")
+            oy = ovr.get("offsetY")
+            if isinstance(ox, (int, float)) and not isinstance(ox, bool) and -480 <= ox <= 480:
+                ph.left = int(ph.left) + int(round(ox * EMU_PER_PX))
+            if isinstance(oy, (int, float)) and not isinstance(oy, bool) and -480 <= oy <= 480:
+                ph.top = int(ph.top) + int(round(oy * EMU_PER_PX))
             return True
     return False
 
@@ -278,16 +335,34 @@ def _xml_esc(text: str) -> str:
     return html.escape(text, quote=True)
 
 
-def _build_ooxml_paragraphs(lines: list[str], font_size_pt: int, bold: bool = False, color_hex: str = "111418", bullet: bool = False) -> str:
+def _build_ooxml_paragraphs(lines: list[str], font_size_pt: int, bold: bool = False, color_hex: str = "111418", bullet: bool = False, overrides: dict | None = None) -> str:
+    ovr = overrides if isinstance(overrides, dict) else {}
+    fs = ovr.get("fontSize")
+    if isinstance(fs, (int, float)) and not isinstance(fs, bool) and 10 <= fs <= 96:
+        font_size_pt = max(8, round(fs * 0.75))
+    if isinstance(ovr.get("bold"), bool):
+        bold = ovr["bold"]
+    italic = bool(ovr.get("italic")) if isinstance(ovr.get("italic"), bool) else False
+    color_hex = _norm_hex6(ovr.get("color"), color_hex)
+    typeface = PPTX_FONT_MAP.get(ovr.get("fontFamily"), "PingFang SC")
+    algn = PPTX_ALIGN_MAP.get(ovr.get("align"))
+    lh = ovr.get("lineHeight")
+    ln_spc = f'<a:lnSpc><a:spcPct val="{int(round(float(lh) * 100000))}"/></a:lnSpc>' if isinstance(lh, (int, float)) and not isinstance(lh, bool) and 1.0 <= lh <= 2.5 else ""
+
     sz = font_size_pt * 100
     b_attr = ' b="1"' if bold else ""
+    i_attr = ' i="1"' if italic else ""
+    algn_attr = f' algn="{algn}"' if algn else ""
     paras = []
     for ln in lines:
-        ppr = '<a:pPr marL="228600" indent="-228600"><a:buChar char="•"/></a:pPr>' if bullet else "<a:pPr/>"
+        if bullet:
+            ppr = f'<a:pPr marL="228600" indent="-228600"{algn_attr}>{ln_spc}<a:buChar char="•"/></a:pPr>'
+        else:
+            ppr = f'<a:pPr{algn_attr}>{ln_spc}</a:pPr>' if (algn_attr or ln_spc) else "<a:pPr/>"
         paras.append(
-            f'<a:p>{ppr}<a:r><a:rPr lang="zh-CN" sz="{sz}"{b_attr} dirty="0">'
+            f'<a:p>{ppr}<a:r><a:rPr lang="zh-CN" sz="{sz}"{b_attr}{i_attr} dirty="0">'
             f'<a:solidFill><a:srgbClr val="{color_hex}"/></a:solidFill>'
-            f'<a:latin typeface="PingFang SC"/><a:ea typeface="PingFang SC"/>'
+            f'<a:latin typeface="{_xml_esc(typeface)}"/><a:ea typeface="{_xml_esc(typeface)}"/>'
             f'</a:rPr><a:t>{_xml_esc(ln)}</a:t></a:r></a:p>'
         )
     return "".join(paras) or "<a:p><a:endParaRPr lang=\"zh-CN\"/></a:p>"
@@ -403,22 +478,30 @@ def fill_pptx_ooxml_fallback(template_path: pathlib.Path, json_path: pathlib.Pat
         lay_file = layouts[lay_idx]["file"]
         boxes = layout_boxes.get(lay_idx, {})
 
-        def make_ph_shape(sp_id: int, ph_idx: int, lines: list[str], is_title: bool) -> str:
+        s_ovr = s.get("styleOverrides") if isinstance(s.get("styleOverrides"), dict) else {}
+        title_ovr = s_ovr.get("title") if isinstance(s_ovr.get("title"), dict) else None
+        body_ovr = s_ovr.get("body") if isinstance(s_ovr.get("body"), dict) else (s_ovr.get("subtitle") if lay_key == "cover" and isinstance(s_ovr.get("subtitle"), dict) else None)
+
+        def make_ph_shape(sp_id: int, ph_idx: int, lines: list[str], is_title: bool, overrides: dict | None = None) -> str:
             b = boxes.get(ph_idx) or next(iter(boxes.values()), {"idx": ph_idx, "type": "title" if is_title else "body", "name": "Text", "x": "685800", "y": "685800", "cx": "10820400", "cy": "914400"})
             ph_type_attr = f' type="{_xml_esc(b["type"])}"' if b.get("type") else ""
             ph_idx_attr = f' idx="{b["idx"]}"' if b["idx"] != 0 or b.get("type") == "body" else ""
+            ovr = overrides if isinstance(overrides, dict) else {}
+            bx = int(b["x"]) + (int(round(ovr["offsetX"] * EMU_PER_PX)) if isinstance(ovr.get("offsetX"), (int, float)) and not isinstance(ovr.get("offsetX"), bool) and -480 <= ovr["offsetX"] <= 480 else 0)
+            by = int(b["y"]) + (int(round(ovr["offsetY"] * EMU_PER_PX)) if isinstance(ovr.get("offsetY"), (int, float)) and not isinstance(ovr.get("offsetY"), bool) and -480 <= ovr["offsetY"] <= 480 else 0)
             paras = _build_ooxml_paragraphs(
                 lines,
                 font_size_pt=32 if (is_title and lay_key == "cover") else (24 if is_title else 15),
                 bold=is_title,
                 color_hex="102A7A" if is_title else "1F2937",
                 bullet=not is_title and lay_key != "cover",
+                overrides=ovr,
             )
             return (
                 f'<p:sp><p:nvSpPr><p:cNvPr id="{sp_id}" name="{_xml_esc(b["name"])}"/>'
                 f'<p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>'
                 f'<p:nvPr><p:ph{ph_type_attr}{ph_idx_attr}/></p:nvPr></p:nvSpPr>'
-                f'<p:spPr><a:xfrm><a:off x="{b["x"]}" y="{b["y"]}"/><a:ext cx="{b["cx"]}" cy="{b["cy"]}"/></a:xfrm></p:spPr>'
+                f'<p:spPr><a:xfrm><a:off x="{bx}" y="{by}"/><a:ext cx="{b["cx"]}" cy="{b["cy"]}"/></a:xfrm></p:spPr>'
                 f'<p:txBody><a:bodyPr wrap="square" rtlCol="0"/><a:lstStyle/>{paras}</p:txBody></p:sp>'
             )
 
@@ -426,22 +509,22 @@ def fill_pptx_ooxml_fallback(template_path: pathlib.Path, json_path: pathlib.Pat
         sp_id = 2
         title_text = str(s.get("title", "")).strip()
         if title_text:
-            shapes.append(make_ph_shape(sp_id, int(cfg.get("title_idx", 0)), [title_text], is_title=True))
+            shapes.append(make_ph_shape(sp_id, int(cfg.get("title_idx", 0)), [title_text], is_title=True, overrides=title_ovr))
             sp_id += 1
 
         if "left_body_idx" in cfg and "right_body_idx" in cfg and cfg["left_body_idx"] != cfg["right_body_idx"]:
             left_lines, right_lines = summarize_slide_columns(s)
             if left_lines:
-                shapes.append(make_ph_shape(sp_id, int(cfg["left_body_idx"]), left_lines, is_title=False))
+                shapes.append(make_ph_shape(sp_id, int(cfg["left_body_idx"]), left_lines, is_title=False, overrides=body_ovr))
                 sp_id += 1
             if right_lines:
-                shapes.append(make_ph_shape(sp_id, int(cfg["right_body_idx"]), right_lines, is_title=False))
+                shapes.append(make_ph_shape(sp_id, int(cfg["right_body_idx"]), right_lines, is_title=False, overrides=body_ovr))
                 sp_id += 1
         else:
             bullets = summarize_slide_bullets(s)
             target_body_idx = cfg.get("subtitle_idx") if lay_key == "cover" and "subtitle_idx" in cfg else cfg.get("body_idx", 1)
             if bullets and target_body_idx is not None:
-                shapes.append(make_ph_shape(sp_id, int(target_body_idx), bullets, is_title=False))
+                shapes.append(make_ph_shape(sp_id, int(target_body_idx), bullets, is_title=False, overrides=body_ovr))
                 sp_id += 1
 
         slide_part = f"ppt/slides/slide{i}.xml"
@@ -515,21 +598,25 @@ def fill_pptx(template_path: pathlib.Path, json_path: pathlib.Path, output_path:
         lay_idx = min(int(cfg.get("layout_index", 0)), len(prs.slide_layouts) - 1)
         slide_obj = prs.slides.add_slide(prs.slide_layouts[lay_idx])
 
+        s_ovr = s.get("styleOverrides") if isinstance(s.get("styleOverrides"), dict) else {}
+        title_ovr = s_ovr.get("title") if isinstance(s_ovr.get("title"), dict) else None
+        body_ovr = s_ovr.get("body") if isinstance(s_ovr.get("body"), dict) else (s_ovr.get("subtitle") if lay_key == "cover" and isinstance(s_ovr.get("subtitle"), dict) else None)
+
         title_text = str(s.get("title", "")).strip()
         if title_text:
-            set_placeholder_text(slide_obj, int(cfg.get("title_idx", 0)), [title_text])
+            set_placeholder_text(slide_obj, int(cfg.get("title_idx", 0)), [title_text], overrides=title_ovr)
 
         if "left_body_idx" in cfg and "right_body_idx" in cfg and cfg["left_body_idx"] != cfg["right_body_idx"]:
             left_lines, right_lines = summarize_slide_columns(s)
             if left_lines:
-                set_placeholder_text(slide_obj, int(cfg["left_body_idx"]), left_lines)
+                set_placeholder_text(slide_obj, int(cfg["left_body_idx"]), left_lines, overrides=body_ovr)
             if right_lines:
-                set_placeholder_text(slide_obj, int(cfg["right_body_idx"]), right_lines)
+                set_placeholder_text(slide_obj, int(cfg["right_body_idx"]), right_lines, overrides=body_ovr)
         else:
             bullets = summarize_slide_bullets(s)
             target_body_idx = cfg.get("subtitle_idx") if lay_key == "cover" and "subtitle_idx" in cfg else cfg.get("body_idx", 1)
             if bullets and target_body_idx is not None:
-                set_placeholder_text(slide_obj, int(target_body_idx), bullets)
+                set_placeholder_text(slide_obj, int(target_body_idx), bullets, overrides=body_ovr)
 
         notes_text = format_speaker_notes(s)
         if notes_text:

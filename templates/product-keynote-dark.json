@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "ppt-deck.1",
+  "deckTitle": "Aether Ring 2 智能穿戴新品发布会",
+  "headerTag": "AETHER LABS · KEYNOTE",
+  "theme": {
+    "style": "pitch-dark",
+    "accent": "#38bdf8"
+  },
+  "slides": [
+    {
+      "id": "keynote-cover",
+      "layout": "cover",
+      "motion": "zoom-in",
+      "kicker": "AETHER RING 2 · KEYNOTE",
+      "title": "轻至 2.4 克，把全天候健康实验室戴在指尖",
+      "subtitle": "第五代低功耗光学模组 · 10 天超长续航 · 钛合金无缝机身",
+      "pillars": [
+        { "code": "2.4g", "label": "航空级钛合金机身" },
+        { "code": "10天", "label": "单次充电典型续航" },
+        { "code": "99.1%", "label": "静息心率采样精度" }
+      ],
+      "footerLeft": "Aether Labs 硬件团队",
+      "footerRight": "2026 秋季发布会",
+      "speakerNotes": {
+        "purpose": "用极致硬件参数奠定发布会高能基调。",
+        "talk": "欢迎来到 Aether Labs 秋季发布会。今天的主角 Aether Ring 2 重量只有 2.4 克，却在毫米级空间内塞进了全新第五代光学传感器，实现长达 10 天的无感续航。",
+        "transition": "先看我们在功耗与续航曲线上实现的代际跨越。"
+      }
+    },
+    {
+      "id": "battery-curve",
+      "layout": "compose",
+      "motion": "stagger",
+      "kicker": "01 · POWER ARCHITECTURE",
+      "title": "自研双核协处理器让典型续航翻倍至 10 天",
+      "blocks": [
+        {
+          "id": "battery-line",
+          "type": "chart",
+          "span": 1,
+          "motion": "slide-left",
+          "chartType": "line",
+          "title": "连续佩戴电量留存曲线（%）",
+          "unit": "%",
+          "labels": ["Day 1", "Day 3", "Day 5", "Day 7", "Day 10"],
+          "series": [
+            { "name": "Ring 2", "data": [100, 81, 62, 41, 12] }
+          ]
+        },
+        {
+          "id": "chip-note",
+          "type": "text",
+          "span": 1,
+          "motion": "fade-up",
+          "title": "Aether S2 微瓦级感知芯片",
+          "text": "动态心率与睡眠分期全部在端侧完成，待机电流下降 54%；支持 18 分钟磁吸快充至 80% 与 100 米游泳防水。"
+        }
+      ],
+      "speakerNotes": {
+        "purpose": "用线性续航曲线具象化芯片级低功耗优势。",
+        "talk": "传统智能戒指 4 到 5 天就要充电，而左侧曲线展示了 Aether Ring 2 连续佩戴 10 天后的电量表现。得益于自研 S2 芯片将算法下沉到端侧，第 10 天依然保有 12% 余电。",
+        "transition": "接下来看我们在穿戴设备矩阵中的差异化卡位。"
+      }
+    },
+    {
+      "id": "market-quadrant",
+      "layout": "matrix-2x2",
+      "motion": "stagger",
+      "hoverTips": true,
+      "kicker": "02 · PRODUCT POSITIONING",
+      "title": "兼顾医疗级传感精度与全天候无感佩戴体验",
+      "xAxis": "佩戴无感化程度 →",
+      "yAxis": "传感与算法精度 ↑",
+      "quadrants": [
+        { "tag": "专业运动表", "title": "高精度但偏厚重", "items": ["双频 GPS", "夜间异物感"], "tip": "适合铁三与马拉松，夜间睡眠佩戴不够轻便。" },
+        { "tag": "Aether Ring 2", "title": "无感佩戴 × 高精度", "items": ["2.4g 钛合金", "连续 HRV 监测"], "highlight": true, "tip": "零屏幕干扰，全天候无感记录睡眠、体温与恢复指数。" },
+        { "tag": "传统手环", "title": "入门级计步监控", "items": ["基础心率", "算法深度弱"], "tip": "续航尚可，但传感采样率与生理趋势分析有限。" },
+        { "tag": "时尚饰品", "title": "轻巧但无感知能力", "items": ["高颜值", "无数据追踪"], "tip": "装饰属性强，缺少连续健康数据能力。" }
+      ],
+      "speakerNotes": {
+        "purpose": "通过四象限明确新品与手表、手环的本质区隔。",
+        "talk": "在健康穿戴象限里，运动手表很准但睡觉戴着硌手，普通手环轻便但精度不够。Aether Ring 2 精准占据右上角：既有 2.4 克的无感体验，又保留了连续 HRV 与体温监测。",
+        "transition": "最后公布发售节奏与首发权益。"
+      }
+    },
+    {
+      "id": "launch-roadmap",
+      "layout": "timeline-action",
+      "motion": "fade-up",
+      "kicker": "03 · AVAILABILITY",
+      "title": "定价 $299 无月费订阅，今日开启全球预售",
+      "phases": [
+        { "num": "今日", "name": "官网开启预售", "tags": ["免费指围套件", "三色可选"], "current": true },
+        { "num": "10/24", "name": "首批全球发货", "tags": ["28 个市场", "直邮履约"] },
+        { "num": "12月", "name": "OTA 2.1 升级", "tags": ["恢复指数", "家庭共享"] }
+      ],
+      "askTitle": "首发核心权益",
+      "asks": [
+        { "num": "01", "label": "零订阅费", "detail": "所有核心健康洞察与睡眠算法永久免费开放" },
+        { "num": "02", "label": "以旧换新", "detail": "初代用户立享 $80 专属升级补贴" }
+      ],
+      "speakerNotes": {
+        "purpose": "给出清晰定价与零订阅费卖点，促成首发转化。",
+        "talk": "Aether Ring 2 首发价 299 美元，最重要的是我们坚持零月费订阅，所有核心健康分析永久免费。今天起即可预订，10 月 24 日全球同步发货。",
+        "transition": "感谢莅临，欢迎前往体验区亲手试戴。"
+      }
+    }
+  ]
+}

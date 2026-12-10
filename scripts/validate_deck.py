@@ -72,6 +72,49 @@ def strip_visible_text(section_html: str) -> str:
     return re.sub(r"\s+", "", cleaned)
 
 
+def _validate_style_overrides(ovr: object, scope: str, paper_hex: str | None, errors: list[str]) -> None:
+    if not isinstance(ovr, dict):
+        errors.append(f"{scope}: styleOverrides must be an object.")
+        return
+    ff = ovr.get("fontFamily")
+    if ff is not None and ff not in ("sans", "serif", "mono"):
+        errors.append(f"{scope}: invalid fontFamily '{ff}' (allowed: sans, serif, mono).")
+    fs = ovr.get("fontSize")
+    if fs is not None and (not isinstance(fs, (int, float)) or isinstance(fs, bool) or not (10 <= fs <= 96)):
+        errors.append(f"{scope}: fontSize {fs} out of safe range [10, 96].")
+    for bk in ("bold", "italic"):
+        if bk in ovr and not isinstance(ovr[bk], bool):
+            errors.append(f"{scope}: {bk} must be boolean.")
+    lh = ovr.get("lineHeight")
+    if lh is not None and (not isinstance(lh, (int, float)) or isinstance(lh, bool) or not (1.0 <= lh <= 2.5)):
+        errors.append(f"{scope}: lineHeight {lh} out of safe range [1.0, 2.5].")
+    ls = ovr.get("letterSpacing")
+    if ls is not None and (not isinstance(ls, (int, float)) or isinstance(ls, bool) or not (-4 <= ls <= 20)):
+        errors.append(f"{scope}: letterSpacing {ls} out of safe range [-4, 20].")
+    pad = ovr.get("padding")
+    if pad is not None and (not isinstance(pad, (int, float)) or isinstance(pad, bool) or not (0 <= pad <= 64)):
+        errors.append(f"{scope}: padding {pad} out of safe range [0, 64].")
+    al = ovr.get("align")
+    if al is not None and al not in ("left", "center", "right"):
+        errors.append(f"{scope}: invalid align '{al}'.")
+    for ok in ("offsetX", "offsetY"):
+        ov = ovr.get(ok)
+        if ov is not None and (not isinstance(ov, (int, float)) or isinstance(ov, bool) or not (-480 <= ov <= 480)):
+            errors.append(f"{scope}: {ok} {ov} out of safe range [-480, 480].")
+    zi = ovr.get("zIndex")
+    if zi is not None and (type(zi) is not int or not (0 <= zi <= 50)):
+        errors.append(f"{scope}: zIndex {zi} out of safe range [0, 50].")
+    color = ovr.get("color")
+    if color is not None:
+        if not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?", color.strip()):
+            errors.append(f"{scope}: invalid hex color '{color}'.")
+        elif paper_hex:
+            cr = wcag_contrast(color.strip(), paper_hex)
+            lc = apca_lc(color.strip(), paper_hex)
+            if cr < 4.5 or lc < 60:
+                errors.append(f"{scope}: styleOverrides.color ({color.strip()}) on paper ({paper_hex}) fails contrast (WCAG {cr:.2f}:1, APCA Lc {lc:.1f}).")
+
+
 def validate(html_path: pathlib.Path, json_path: pathlib.Path | None, exported: bool, max_chars: int) -> int:
     errors: list[str] = []
     warnings: list[str] = []
@@ -186,35 +229,72 @@ def validate(html_path: pathlib.Path, json_path: pathlib.Path | None, exported: 
             errors.append("Export HTML handler must remove #editBar so exported HTML has no edit bar.")
 
     # 6. Exact WCAG 2.1 + APCA Lc contrast check on active style's CSS theme tokens
-    m_style = re.search(r'<html\b[^>]*data-style="(swiss|magazine|minimal)"', raw_html)
+    m_style = re.search(r'<html\b[^>]*data-style="(swiss|magazine|minimal|pitch-dark|academic|bento-warm)"', raw_html)
     active_style = m_style.group(1) if m_style else "swiss"
     m_paper = None
-    if active_style in ("magazine", "minimal"):
-        m_style_block = re.search(rf'html\[data-style="{active_style}"\]\s*\{{[^}}]*--paper:\s*(#[0-9a-fA-F]{{3,6}})', raw_html)
+    m_ink = None
+    if active_style != "swiss":
+        m_style_block = re.search(rf'html\[data-style="{active_style}"\]\s*\{{([^}}]*)\}}', raw_html)
         if m_style_block:
-            m_paper = m_style_block
+            block_css = m_style_block.group(1)
+            m_paper = re.search(r"--paper:\s*(#[0-9a-fA-F]{3,6})", block_css)
+            m_ink = re.search(r"--accent-ink:\s*(#[0-9a-fA-F]{3,6})", block_css)
     if not m_paper:
         m_paper = re.search(r"--paper:\s*(#[0-9a-fA-F]{3,6})", raw_html)
     m_accent = re.search(r"--accent:\s*(#[0-9a-fA-F]{3,6})", raw_html)
+    accent_ink_hex = m_ink.group(1) if m_ink else ("#0b1220" if active_style == "pitch-dark" else "#ffffff")
     if m_paper and m_accent:
         paper_hex, accent_hex = m_paper.group(1), m_accent.group(1)
         cr_paper = wcag_contrast(accent_hex, paper_hex)
-        cr_white = wcag_contrast(accent_hex, "#ffffff")
+        cr_ink = wcag_contrast(accent_hex, accent_ink_hex)
         lc_paper = apca_lc(accent_hex, paper_hex)
-        lc_white = apca_lc("#ffffff", accent_hex)
+        lc_ink = apca_lc(accent_ink_hex, accent_hex)
         if cr_paper < 4.5 or lc_paper < 60:
             errors.append(f"Contrast fail on paper ({active_style}): --accent ({accent_hex}) on --paper ({paper_hex}) = WCAG {cr_paper:.2f}:1, APCA Lc {lc_paper:.1f}.")
-        if cr_white < 4.5 or lc_white < 60:
-            errors.append(f"Contrast fail on accent: #ffffff on --accent ({accent_hex}) = WCAG {cr_white:.2f}:1, APCA Lc {lc_white:.1f}.")
+        if cr_ink < 4.5 or lc_ink < 60:
+            errors.append(f"Contrast fail on accent: {accent_ink_hex} on --accent ({accent_hex}) = WCAG {cr_ink:.2f}:1, APCA Lc {lc_ink:.1f}.")
     else:
         warnings.append("Could not parse --paper or --accent hex tokens for contrast check.")
+
+    # 7. Deterministic validation of block/region styleOverrides, chart blocks, and declarative motion
+    valid_motions = {"none", "fade-up", "stagger", "zoom-in", "slide-left", "pop-kpi"}
+    active_paper_hex = m_paper.group(1) if m_paper else None
+    if deck_json is not None:
+        def _check_motion(m_val: object, scope: str) -> None:
+            if m_val is None:
+                return
+            preset = m_val if isinstance(m_val, str) else (m_val.get("preset") if isinstance(m_val, dict) else None)
+            if preset not in valid_motions:
+                errors.append(f"{scope}: unsupported motion preset '{preset}' (allowed: {sorted(valid_motions)}).")
+        _check_motion(deck_json.get("motion"), "Deck.motion")
+        for i, js in enumerate(deck_json.get("slides", []), 1):
+            _check_motion(js.get("motion"), f"Slide {i} ({js.get('id', '?')}).motion")
+            s_ovr = js.get("styleOverrides")
+            if s_ovr is not None:
+                if isinstance(s_ovr, dict):
+                    for region, rovr in s_ovr.items():
+                        _validate_style_overrides(rovr, f"Slide {i} ({js.get('id', '?')}).styleOverrides.{region}", active_paper_hex, errors)
+                else:
+                    errors.append(f"Slide {i} ({js.get('id', '?')}): slide.styleOverrides must be a region-keyed object.")
+            for blk_key in ("blocks", "rightBlocks"):
+                for bi, blk in enumerate(js.get(blk_key) or []):
+                    if isinstance(blk, dict):
+                        if "styleOverrides" in blk and blk["styleOverrides"] is not None:
+                            _validate_style_overrides(blk["styleOverrides"], f"Slide {i}.{blk_key}[{bi}]({blk.get('id', '?')})", active_paper_hex, errors)
+                        _check_motion(blk.get("motion"), f"Slide {i}.{blk_key}[{bi}].motion")
+                        if blk.get("type") == "chart":
+                            ct = blk.get("chartType")
+                            if ct not in ("bar", "horizontal-bar", "line", "donut"):
+                                errors.append(f"Slide {i}.{blk_key}[{bi}]: unsupported chartType '{ct}'.")
+                            if not blk.get("labels") or not (blk.get("series") or blk.get("values")):
+                                errors.append(f"Slide {i}.{blk_key}[{bi}]: chart block requires labels and series/values.")
 
     print(f"Validated: {html_path} ({len(slides)} slides, style={active_style}, mode={'exported' if exported else 'editor'})")
     if m_paper and m_accent:
         print(
             f"  Contrast: accent({accent_hex}) on {active_style} paper({paper_hex}) "
             f"= WCAG {cr_paper:.2f}:1 / APCA Lc {lc_paper:.1f}; "
-            f"white on accent = WCAG {cr_white:.2f}:1 / APCA Lc {lc_white:.1f}"
+            f"ink({accent_ink_hex}) on accent = WCAG {cr_ink:.2f}:1 / APCA Lc {lc_ink:.1f}"
         )
     for w in warnings:
         print(f"  [WARN] {w}")

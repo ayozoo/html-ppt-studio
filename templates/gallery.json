@@ -1,0 +1,110 @@
+{
+  "version": "2.0.0",
+  "license": "MIT",
+  "description": "html-ppt-studio 开源多风格视觉体系与可直接复用的多行业 JSON 模版画廊",
+  "styles": [
+    {
+      "id": "swiss",
+      "name": "瑞士国际主义（Swiss Editorial）",
+      "defaultAccent": "#1d4ed8",
+      "paper": "#fafaf8",
+      "bestFor": ["经营复盘", "季度汇报", "咨询分析", "架构方案"],
+      "description": "克制网格、无衬线高清晰层级、理性客观，适合大多数商务与技术汇报。"
+    },
+    {
+      "id": "magazine",
+      "name": "电子杂志风（Magazine Editorial）",
+      "defaultAccent": "#9f1239",
+      "paper": "#f6f2ea",
+      "bestFor": ["品牌故事", "年度趋势", "设计提案", "文化传播"],
+      "description": "暖纸底色搭配衬线标题与高辨识度细分割线，具有纸媒刊物的高级叙事质感。"
+    },
+    {
+      "id": "minimal",
+      "name": "极简强对比（Bold Minimal）",
+      "defaultAccent": "#1d4ed8",
+      "paper": "#ffffff",
+      "bestFor": ["董事会决策", "投资路演", "单页金句", "战略拍板"],
+      "description": "纯白底色、0px 锐利直角与加粗标题，用极强黑白反差把注意力锁定在结论本身。"
+    },
+    {
+      "id": "pitch-dark",
+      "name": "暗夜发布会（Pitch Dark Keynote）",
+      "defaultAccent": "#38bdf8",
+      "paper": "#0b1220",
+      "bestFor": ["新品发布会", "科技 Keynote", "AI/硬件路演", "大屏演讲"],
+      "description": "深海夜蓝底色搭配高对比冰蓝高亮（自动切换深色反白字），大屏投影沉浸感强。"
+    },
+    {
+      "id": "academic",
+      "name": "学术研究报告（Academic & Policy）",
+      "defaultAccent": "#166534",
+      "paper": "#fcfbf7",
+      "bestFor": ["行业白皮书", "科研答辩", "政策研究", "气候与能源报告"],
+      "description": "象牙纸面、双线眉脚与森林绿强调色，突出论据链、图表严谨度与参考文献结构。"
+    },
+    {
+      "id": "bento-warm",
+      "name": "暖灰便当卡片（Warm Bento SaaS）",
+      "defaultAccent": "#c2410c",
+      "paper": "#f7f4ef",
+      "bestFor": ["SaaS 增长复盘", "产品路线图", "运营月报", "团队 OKR"],
+      "description": "柔和暖灰画布承托 14px 圆角纯白 Bento 卡片与柔光阴影，轻盈现代、模块分明。"
+    }
+  ],
+  "starterTemplates": [
+    {
+      "id": "saas-growth-review",
+      "title": "全球 SaaS 季度增长与留存复盘",
+      "domain": "SaaS / 商业增长",
+      "style": "bento-warm",
+      "accent": "#c2410c",
+      "path": "templates/saas-growth-review.json",
+      "highlights": ["柱状图 (bar)", "对比计分卡 (scorecard)", "阶梯 KPI", "stagger / pop-kpi 动效"]
+    },
+    {
+      "id": "product-keynote-dark",
+      "title": "Aether Ring 2 智能穿戴新品发布会",
+      "domain": "智能硬件 / 科技 Keynote",
+      "style": "pitch-dark",
+      "accent": "#38bdf8",
+      "path": "templates/product-keynote-dark.json",
+      "highlights": ["暗夜发布会视觉", "折线图 (line)", "四象限矩阵", "zoom-in / slide-left 动效"]
+    },
+    {
+      "id": "climate-research-report",
+      "title": "2026 城市光储微电网与零碳出行研究",
+      "domain": "新能源 / 城市气候研究",
+      "style": "academic",
+      "accent": "#166534",
+      "path": "templates/climate-research-report.json",
+      "highlights": ["学术白皮书风格", "环形占比图 (donut)", "横向条形图 (horizontal-bar)", "漏斗洞察"]
+    }
+  ],
+  "externalMitEcosystems": [
+    {
+      "name": "Slidev",
+      "license": "MIT",
+      "url": "https://github.com/slidevjs/slidev",
+      "usage": "参考其 Markdown 驱动与开发者主题配色规范，可经 analyze_reference_html.py 提取视觉基因"
+    },
+    {
+      "name": "OpenSlides (reveal.js)",
+      "license": "MIT",
+      "url": "https://github.com/clawnify/OpenSlides",
+      "usage": "参考其公开演示模版与多节拍叙事结构"
+    },
+    {
+      "name": "Marp Slides Template",
+      "license": "MIT",
+      "url": "https://github.com/codebytes/marp-slides-template",
+      "usage": "参考其 Markdown 转演示文稿语法，可直接输入 parse_markdown_to_outline.py"
+    },
+    {
+      "name": "bit-ppt-template",
+      "license": "MIT",
+      "url": "https://github.com/yang-kun-long/bit-ppt-template",
+      "usage": "参考其学术答辩版式与清晰章节眉脚结构"
+    }
+  ]
+}

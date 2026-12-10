@@ -62,3 +62,37 @@
   "transition": "衔接下一页的 1 句过渡语。"
 }
 ```
+
+## 区块级样式微调（`styleOverrides`，可选）
+
+支持在**单页命名区域**（`slide.styleOverrides.title` / `subtitle` / `kicker` / `body`）或**自由组合块**（`blocks[].styleOverrides` / `rightBlocks[].styleOverrides`）上声明局部样式覆盖，兼顾 HTML 精准渲染、WCAG/APCA 确定性门禁校验与企业 PPTX 母版原生回填：
+
+```json
+"styleOverrides": {
+  "fontFamily": "serif",
+  "fontSize": 38,
+  "bold": true,
+  "italic": false,
+  "color": "#0f172a",
+  "lineHeight": 1.24,
+  "letterSpacing": 0.5,
+  "padding": 12,
+  "align": "center",
+  "offsetX": 16,
+  "offsetY": -8,
+  "zIndex": 2
+}
+```
+
+| 字段 | 类型与安全范围 | HTML 渲染映射 | PPTX 母版回填映射 |
+| :--- | :--- | :--- | :--- |
+| `fontFamily` | `"sans"` \| `"serif"` \| `"mono"` | `--font-sans` / `Songti SC` / `ui-monospace` | `PingFang SC` / `Songti SC` / `SF Mono` |
+| `fontSize` | `10`–`96`（px） | `font-size: <N>px` | `round(N * 0.75)` pt（OOXML `sz`） |
+| `bold` / `italic` | `boolean` | `font-weight` / `font-style` | `<a:rPr b="1" i="1"/>` |
+| `color` | `#RRGGBB`（自动跑 WCAG+APCA 门禁） | `color: #RRGGBB` | `<a:solidFill><a:srgbClr/></a:solidFill>` |
+| `lineHeight` | `1.0`–`2.5` | `line-height: <N>` | `<a:lnSpc><a:spcPct/></a:lnSpc>` |
+| `letterSpacing` | `-4`–`20`（px） | `letter-spacing: <N>px` | 保留于 JSON |
+| `padding` | `0`–`64`（px） | `padding: <N>px` | 保留于 JSON |
+| `align` | `"left"` \| `"center"` \| `"right"` | `text-align` | `<a:pPr algn="l\|ctr\|r"/>` |
+| `offsetX` / `offsetY` | `-480`–`480`（1280×720 px） | `transform: translate(Xpx, Ypx)` | `<a:xfrm><a:off x+dx y+dy/></a:xfrm>`（`1px = 9525 EMU`） |
+| `zIndex` | `0`–`50`（整数） | `z-index: <N>` | 保留于 JSON |

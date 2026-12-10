@@ -4,7 +4,7 @@ Zero-dependency 16:9 HTML PPT builder & Presenter View injector (MIT License).
 
 Modes:
   1. Build full offline 16:9 HTML PPT from double-layer JSON:
-     python3 scripts/build_deck.py --json slides.json --output deck.html [--style swiss|magazine|minimal] [--accent #1d4ed8]
+     python3 scripts/build_deck.py --json slides.json --output deck.html [--style swiss|magazine|minimal|pitch-dark|academic|bento-warm] [--accent #1d4ed8]
 
   2. Inject standalone dual-screen Presenter View into any custom <section class="slide"> HTML:
      python3 scripts/build_deck.py --inject custom.html --json slides.json [--output out.html]
@@ -40,6 +40,93 @@ def esc(v: object) -> str:
 
 def icon(name: str | None) -> str:
     return ICONS.get(name or "check", ICONS["check"])
+
+
+VALID_STYLES = ("swiss", "magazine", "minimal", "pitch-dark", "academic", "bento-warm")
+DEFAULT_ACCENTS = {
+    "swiss": "#1d4ed8",
+    "magazine": "#9f1239",
+    "minimal": "#1d4ed8",
+    "pitch-dark": "#38bdf8",
+    "academic": "#166534",
+    "bento-warm": "#c2410c",
+}
+VALID_MOTIONS = ("none", "fade-up", "stagger", "zoom-in", "slide-left", "pop-kpi")
+
+FONT_OVERRIDE_MAP = {
+    "sans": "var(--font-sans)",
+    "serif": '"Songti SC", "Noto Serif SC", "STSong", Georgia, serif',
+    "mono": 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace',
+}
+
+
+def parse_motion(cfg: object) -> tuple[str, str]:
+    """Parse slide/block motion config into (preset, inline_css_vars)."""
+    if not cfg:
+        return "none", ""
+    if isinstance(cfg, str):
+        preset = cfg.strip().lower()
+        return (preset if preset in VALID_MOTIONS else "none"), ""
+    if isinstance(cfg, dict):
+        preset = str(cfg.get("preset") or "none").strip().lower()
+        if preset not in VALID_MOTIONS:
+            preset = "none"
+        css_parts: list[str] = []
+        dur = cfg.get("durationMs")
+        if isinstance(dur, (int, float)) and not isinstance(dur, bool) and 120 <= dur <= 2000:
+            css_parts.append(f"--motion-dur:{int(dur)}ms")
+        stg = cfg.get("staggerMs")
+        if isinstance(stg, (int, float)) and not isinstance(stg, bool) and 20 <= stg <= 400:
+            css_parts.append(f"--motion-stagger:{int(stg)}ms")
+        return preset, ";".join(css_parts)
+    return "none", ""
+
+
+def style_override_css(overrides: dict | None, base_css: str = "") -> str:
+    """Convert validated block/region styleOverrides dict into inline CSS declarations."""
+    parts = [base_css.rstrip(";")] if base_css else []
+    if isinstance(overrides, dict):
+        ff = overrides.get("fontFamily")
+        if ff in FONT_OVERRIDE_MAP:
+            parts.append(f"font-family:{FONT_OVERRIDE_MAP[ff]}")
+        fs = overrides.get("fontSize")
+        if isinstance(fs, (int, float)) and not isinstance(fs, bool) and 10 <= fs <= 96:
+            parts.append(f"font-size:{fs:g}px")
+        if isinstance(overrides.get("bold"), bool):
+            parts.append(f"font-weight:{700 if overrides['bold'] else 400}")
+        if isinstance(overrides.get("italic"), bool):
+            parts.append(f"font-style:{'italic' if overrides['italic'] else 'normal'}")
+        color = overrides.get("color")
+        if isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?", color.strip()):
+            parts.append(f"color:{color.strip()}")
+        lh = overrides.get("lineHeight")
+        if isinstance(lh, (int, float)) and not isinstance(lh, bool) and 1.0 <= lh <= 2.5:
+            parts.append(f"line-height:{lh:g}")
+        ls = overrides.get("letterSpacing")
+        if isinstance(ls, (int, float)) and not isinstance(ls, bool) and -4 <= ls <= 20:
+            parts.append(f"letter-spacing:{ls:g}px")
+        pad = overrides.get("padding")
+        if isinstance(pad, (int, float)) and not isinstance(pad, bool) and 0 <= pad <= 64:
+            parts.append(f"padding:{pad:g}px")
+        align = overrides.get("align")
+        if align in ("left", "center", "right"):
+            parts.append(f"text-align:{align}")
+        ox = overrides.get("offsetX")
+        oy = overrides.get("offsetY")
+        has_ox = isinstance(ox, (int, float)) and not isinstance(ox, bool) and -480 <= ox <= 480
+        has_oy = isinstance(oy, (int, float)) and not isinstance(oy, bool) and -480 <= oy <= 480
+        if (has_ox and ox != 0) or (has_oy and oy != 0):
+            parts.append(f"transform:translate({ox if has_ox else 0:g}px,{oy if has_oy else 0:g}px)")
+        zi = overrides.get("zIndex")
+        if type(zi) is int and 0 <= zi <= 50:
+            parts.append("position:relative")
+            parts.append(f"z-index:{zi}")
+    return ";".join(p for p in parts if p)
+
+
+def style_attr(overrides: dict | None, base_css: str = "") -> str:
+    css = style_override_css(overrides, base_css)
+    return f' style="{esc(css)}"' if css else ""
 
 
 def render_raster_image(image, field, css_class=""):
@@ -101,6 +188,131 @@ def render_ring_hover_overlay(stage_map, quad_map: dict[str, str]) -> str:
     )
 
 
+def render_chart_block(block: dict, field: str) -> str:
+    """Render a zero-dependency responsive SVG chart (bar, horizontal-bar, line, donut) with optional MIT Chart.js config hook."""
+    ctype = str(block.get("chartType") or "bar").strip().lower()
+    if ctype not in ("bar", "horizontal-bar", "line", "donut"):
+        raise ValueError(f"{field}.chartType unsupported: {ctype}")
+    labels = [str(x) for x in (block.get("labels") or [])]
+    raw_series = block.get("series")
+    if not raw_series and isinstance(block.get("values"), list):
+        raw_series = [{"name": block.get("seriesName") or "数值", "data": block.get("values")}]
+    if not labels or not isinstance(raw_series, list) or not raw_series:
+        raise ValueError(f"{field} chart requires non-empty labels and series")
+    unit = str(block.get("unit") or "")
+    engine = str(block.get("engine") or "svg").strip().lower()
+    palette = ["var(--accent)", "var(--accent-bright)", "var(--accent-deep)", "#64748b"]
+    series = []
+    for idx_s, s_item in enumerate(raw_series):
+        if not isinstance(s_item, dict) or not isinstance(s_item.get("data"), list):
+            raise ValueError(f"{field}.series[{idx_s}] requires data list")
+        nums = [float(v) for v in s_item["data"][: len(labels)]]
+        series.append({"name": str(s_item.get("name") or f"S{idx_s+1}"), "data": nums, "color": palette[idx_s % len(palette)]})
+
+    all_vals = [v for s_item in series for v in s_item["data"]] or [1.0]
+    max_val = max(max(all_vals), 1e-6)
+    W, H = 560, 260
+    svg_parts: list[str] = []
+
+    if ctype == "bar":
+        pad_l, pad_r, pad_t, pad_b = 42, 18, 26, 38
+        plot_w, plot_h = W - pad_l - pad_r, H - pad_t - pad_b
+        for g in range(5):
+            gy = pad_t + plot_h * (1 - g / 4)
+            gv = max_val * g / 4
+            svg_parts.append(f'<line x1="{pad_l}" y1="{gy:.1f}" x2="{W-pad_r}" y2="{gy:.1f}" stroke="var(--line-subtle)" stroke-width="1"/>')
+            svg_parts.append(f'<text x="{pad_l-6}" y="{gy+4:.1f}" text-anchor="end" fill="var(--text-helper)" font-size="11">{gv:g}</text>')
+        n = len(labels)
+        m = len(series)
+        group_w = plot_w / max(1, n)
+        bar_w = max(8.0, min(42.0, (group_w * 0.68) / max(1, m)))
+        for i_l, lbl in enumerate(labels):
+            gx = pad_l + i_l * group_w + (group_w - bar_w * m) / 2
+            for j_s, s_item in enumerate(series):
+                val = s_item["data"][i_l] if i_l < len(s_item["data"]) else 0.0
+                bh = (max(0.0, val) / max_val) * plot_h
+                bx = gx + j_s * bar_w
+                by = pad_t + plot_h - bh
+                svg_parts.append(f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_w-3:.1f}" height="{bh:.1f}" rx="4" fill="{s_item["color"]}"/>')
+                svg_parts.append(f'<text x="{bx+(bar_w-3)/2:.1f}" y="{by-5:.1f}" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="600">{val:g}{esc(unit)}</text>')
+            svg_parts.append(f'<text x="{pad_l + (i_l + 0.5) * group_w:.1f}" y="{H-12}" text-anchor="middle" fill="var(--text-secondary)" font-size="12">{esc(lbl)}</text>')
+    elif ctype == "horizontal-bar":
+        pad_l, pad_r, pad_t, pad_b = 110, 62, 16, 16
+        plot_w, plot_h = W - pad_l - pad_r, H - pad_t - pad_b
+        n = len(labels)
+        row_h = plot_h / max(1, n)
+        bar_h = max(12.0, min(28.0, row_h * 0.56))
+        vals = series[0]["data"]
+        for i_l, lbl in enumerate(labels):
+            val = vals[i_l] if i_l < len(vals) else 0.0
+            bw = (max(0.0, val) / max_val) * plot_w
+            by = pad_t + i_l * row_h + (row_h - bar_h) / 2
+            svg_parts.append(f'<text x="{pad_l-10}" y="{by+bar_h/2+4:.1f}" text-anchor="end" fill="var(--text-secondary)" font-size="12" font-weight="600">{esc(lbl)}</text>')
+            svg_parts.append(f'<rect x="{pad_l}" y="{by:.1f}" width="{plot_w:.1f}" height="{bar_h:.1f}" rx="4" fill="var(--line-subtle)" opacity="0.45"/>')
+            svg_parts.append(f'<rect x="{pad_l}" y="{by:.1f}" width="{bw:.1f}" height="{bar_h:.1f}" rx="4" fill="{series[0]["color"]}"/>')
+            svg_parts.append(f'<text x="{pad_l+bw+8:.1f}" y="{by+bar_h/2+4:.1f}" fill="var(--text-primary)" font-size="12" font-weight="700">{val:g}{esc(unit)}</text>')
+    elif ctype == "line":
+        pad_l, pad_r, pad_t, pad_b = 42, 24, 26, 38
+        plot_w, plot_h = W - pad_l - pad_r, H - pad_t - pad_b
+        for g in range(5):
+            gy = pad_t + plot_h * (1 - g / 4)
+            gv = max_val * g / 4
+            svg_parts.append(f'<line x1="{pad_l}" y1="{gy:.1f}" x2="{W-pad_r}" y2="{gy:.1f}" stroke="var(--line-subtle)" stroke-width="1"/>')
+            svg_parts.append(f'<text x="{pad_l-6}" y="{gy+4:.1f}" text-anchor="end" fill="var(--text-helper)" font-size="11">{gv:g}</text>')
+        n = len(labels)
+        step_x = plot_w / max(1, n - 1)
+        for s_item in series:
+            pts = []
+            for i_l in range(n):
+                val = s_item["data"][i_l] if i_l < len(s_item["data"]) else 0.0
+                px = pad_l + (i_l * step_x if n > 1 else plot_w / 2)
+                py = pad_t + plot_h - (max(0.0, val) / max_val) * plot_h
+                pts.append((px, py, val))
+            poly = " ".join(f"{px:.1f},{py:.1f}" for px, py, _ in pts)
+            svg_parts.append(f'<polyline fill="none" stroke="{s_item["color"]}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="{poly}"/>')
+            for px, py, val in pts:
+                svg_parts.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="4.5" fill="var(--paper)" stroke="{s_item["color"]}" stroke-width="2.5"/>')
+                svg_parts.append(f'<text x="{px:.1f}" y="{py-9:.1f}" text-anchor="middle" fill="var(--text-primary)" font-size="11" font-weight="600">{val:g}{esc(unit)}</text>')
+        for i_l, lbl in enumerate(labels):
+            px = pad_l + (i_l * step_x if n > 1 else plot_w / 2)
+            svg_parts.append(f'<text x="{px:.1f}" y="{H-12}" text-anchor="middle" fill="var(--text-secondary)" font-size="12">{esc(lbl)}</text>')
+    elif ctype == "donut":
+        import math
+        vals = [max(0.0, v) for v in series[0]["data"]]
+        total_v = sum(vals) or 1.0
+        cx, cy, r = 145, 130, 82
+        circ = 2 * math.pi * r
+        acc = 0.0
+        donut_colors = ["var(--accent)", "var(--accent-bright)", "var(--accent-deep)", "#64748b", "#94a3b8"]
+        for i_l, (lbl, val) in enumerate(zip(labels, vals)):
+            frac = val / total_v
+            dash = frac * circ
+            col = donut_colors[i_l % len(donut_colors)]
+            svg_parts.append(
+                f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{col}" stroke-width="28" '
+                f'stroke-dasharray="{dash:.2f} {circ:.2f}" stroke-dashoffset="{-acc:.2f}" transform="rotate(-90 {cx} {cy})"/>'
+            )
+            acc += dash
+            ly = 56 + i_l * 34
+            pct = round(frac * 100)
+            svg_parts.append(f'<rect x="276" y="{ly-10}" width="12" height="12" rx="3" fill="{col}"/>')
+            svg_parts.append(f'<text x="296" y="{ly}" fill="var(--text-primary)" font-size="13" font-weight="600">{esc(lbl)}</text>')
+            svg_parts.append(f'<text x="532" y="{ly}" text-anchor="end" fill="var(--text-secondary)" font-size="13" font-family="ui-monospace,monospace">{val:g}{esc(unit)} ({pct}%)</text>')
+        svg_parts.append(f'<text x="{cx}" y="{cy-2}" text-anchor="middle" fill="var(--text-primary)" font-size="22" font-weight="700">{total_v:g}{esc(unit)}</text>')
+        svg_parts.append(f'<text x="{cx}" y="{cy+18}" text-anchor="middle" fill="var(--text-helper)" font-size="11">总计</text>')
+
+    cfg_payload = json.dumps({"chartType": ctype, "labels": labels, "series": [{"name": s["name"], "data": s["data"]} for s in series], "unit": unit}, ensure_ascii=False)
+    legend_html = ""
+    if len(series) > 1 and ctype in ("bar", "line"):
+        legend_html = '<div class="chart-legend">' + "".join(
+            f'<span><i style="background:{s["color"]}"></i>{esc(s["name"])}</span>' for s in series
+        ) + "</div>"
+    return (
+        f'<div class="chart-host" data-chart-type="{esc(ctype)}" data-chart-engine="{esc(engine)}" data-chart-config="{esc(cfg_payload)}">'
+        f'{legend_html}<svg class="chart-svg" viewBox="0 0 {W} {H}" role="img" aria-label="{esc(block.get("title") or "数据图表")}">{ "".join(svg_parts) }</svg></div>'
+    )
+
+
 def render_blocks(blocks, path):
     """Render a two-column flow of editable, theme-owned blocks."""
     if not isinstance(blocks, list) or not blocks:
@@ -126,6 +338,8 @@ def render_blocks(blocks, path):
             body = f'<p class="asset-desc">{editable("text", block.get("text"))}</p>'
         elif kind == "image":
             body = render_raster_image(block, field)
+        elif kind == "chart":
+            body = render_chart_block(block, field)
         elif kind == "swimlane":
             lanes = block.get("lanes")
             if not isinstance(lanes, list) or not lanes:
@@ -145,7 +359,11 @@ def render_blocks(blocks, path):
             body = '<div class="lane-grid">' + "".join(rows) + '</div>'
         else:
             raise ValueError(f"{field}.type unsupported: {kind}")
-        parts.append(f'<article class="compose-block" data-block-id="{esc(bid)}" style="grid-column:span {span}"><h3 class="col-heading">{title}</h3>{body}</article>')
+        m_preset, m_css = parse_motion(block.get("motion"))
+        base_css = f"grid-column:span {span}" + (f";{m_css}" if m_css else "")
+        blk_style = style_attr(block.get("styleOverrides"), base_css)
+        m_attr = f' data-motion="{esc(m_preset)}"' if m_preset != "none" else ""
+        parts.append(f'<article class="compose-block" data-block-id="{esc(bid)}"{m_attr}{blk_style}><h3 class="col-heading">{title}</h3>{body}</article>')
     return '<div class="compose-grid">' + "".join(parts) + '</div>'
 
 
@@ -159,11 +377,16 @@ def render_slides(deck: dict) -> str:
         num = f"{idx + 1:02d}"
         active_cls = " is-active" if idx == 0 else ""
         layout = s.get("layout", "cover")
+        s_ovr = s.get("styleOverrides") if isinstance(s.get("styleOverrides"), dict) else {}
+        t_st = style_attr(s_ovr.get("title"))
+        sub_st = style_attr(s_ovr.get("subtitle"))
+        k_st = style_attr(s_ovr.get("kicker"))
+        b_st = style_attr(s_ovr.get("body"))
         inner = ""
 
         if layout == "compose":
             inner = f'''<div class="chrome"><span>{esc(s.get("kicker"))}</span><span>{num} / {total}</span></div>
-            <div class="slide-body"><h2 class="slide-title" data-editable data-field="title">{esc(s.get("title"))}</h2>
+            <div class="slide-body"{b_st}><h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get("title"))}</h2>
             {render_blocks(s.get("blocks"), "blocks")}</div>'''
         elif layout == "cover":
             pillars = "".join(
@@ -176,11 +399,11 @@ def render_slides(deck: dict) -> str:
             )
             inner = f"""
         <div class="chrome"><span>{esc(header_tag)}</span><span>{num} / {total}</span></div>
-        <div class="cover-body">
+        <div class="cover-body"{b_st}>
           <div class="cover-hero">
-            <div class="kicker" data-editable data-field="kicker">{esc(s.get('kicker'))}</div>
-            <h1 class="hero-title" data-editable data-field="title">{esc(s.get('title'))}</h1>
-            <p class="hero-sub" data-editable data-field="subtitle">{esc(s.get('subtitle'))}</p>
+            <div class="kicker" data-editable data-field="kicker"{k_st}>{esc(s.get('kicker'))}</div>
+            <h1 class="hero-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h1>
+            <p class="hero-sub" data-editable data-field="subtitle"{sub_st}>{esc(s.get('subtitle'))}</p>
           </div>
           <div class="cover-pillars">{pillars}
           </div>
@@ -207,8 +430,8 @@ def render_slides(deck: dict) -> str:
             )
             inner = f"""
         <div class="chrome"><span>{esc(s.get('kicker'))}</span><span>{num} / {total}</span></div>
-        <div class="slide-body">
-          <h2 class="slide-title" data-editable data-field="title">{esc(s.get('title'))}</h2>
+        <div class="slide-body"{b_st}>
+          <h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h2>
           <div class="cards-grid" style="grid-template-columns:repeat({cols},1fr)">{cards_html}
           </div>
         </div>"""
@@ -233,8 +456,8 @@ def render_slides(deck: dict) -> str:
             tip_host = '<div class="block-tooltip" role="tooltip" aria-hidden="true"></div>' if has_tips else ""
             inner = f"""
         <div class="chrome"><span>{esc(s.get('kicker'))}</span><span>{num} / {total}</span></div>
-        <div class="slide-body">
-          <h2 class="slide-title" data-editable data-field="title">{esc(s.get('title'))}</h2>
+        <div class="slide-body"{b_st}>
+          <h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h2>
           <div class="pipe-track">{steps_html}
           </div>
           <div class="badge-strip">{badges_html}
@@ -264,8 +487,8 @@ def render_slides(deck: dict) -> str:
             )
             inner = f"""
         <div class="chrome"><span>{esc(s.get('kicker'))}</span><span>{num} / {total}</span></div>
-        <div class="slide-body">
-          <h2 class="slide-title" data-editable data-field="title">{esc(s.get('title'))}</h2>
+        <div class="slide-body"{b_st}>
+          <h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h2>
           <div class="duo-split">
             <div class="duo-left">
               <div class="col-heading" data-editable data-field="leftTitle">{esc(s.get('leftTitle'))}</div>
@@ -304,8 +527,8 @@ def render_slides(deck: dict) -> str:
             )
             inner = f"""
         <div class="chrome"><span>{esc(s.get('kicker'))}</span><span>{num} / {total}</span></div>
-        <div class="slide-body">
-          <h2 class="slide-title" data-editable data-field="title">{esc(s.get('title'))}</h2>
+        <div class="slide-body"{b_st}>
+          <h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h2>
           <div class="layer-grid">{layers_html}
           </div>
           {f'<div class="flow-bar">{flow_html}</div>' if flow else ''}
@@ -329,8 +552,8 @@ def render_slides(deck: dict) -> str:
             )
             inner = f"""
         <div class="chrome"><span>{esc(s.get('kicker'))}</span><span>{num} / {total}</span></div>
-        <div class="slide-body">
-          <h2 class="slide-title" data-editable data-field="title">{esc(s.get('title'))}</h2>
+        <div class="slide-body"{b_st}>
+          <h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h2>
           <div class="contrast-split">
             <div class="contrast-panel">
               <div class="col-heading" data-editable data-field="leftPanel.title">{esc(left_panel.get('title'))}</div>
@@ -428,9 +651,9 @@ def render_slides(deck: dict) -> str:
                 center_class += " eco-float-in"
             inner = f"""
         <div class="chrome"><span>{esc(s.get('kicker'))}</span><span>{num} / {total}</span></div>
-        <div class="slide-body eco-body">
+        <div class="slide-body eco-body"{b_st}>
           <div class="eco-header">
-            <h2 class="slide-title" data-editable data-field="title">{esc(s.get('title'))}</h2>
+            <h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h2>
             {legend}
           </div>
           <div class="eco-stage{' eco-stage-image' if has_image or has_vector else ''}">
@@ -459,8 +682,8 @@ def render_slides(deck: dict) -> str:
             tip_host = '<div class="block-tooltip" role="tooltip" aria-hidden="true"></div>' if has_tips else ""
             inner = f"""
         <div class="chrome"><span>{esc(s.get('kicker'))}</span><span>{num} / {total}</span></div>
-        <div class="slide-body">
-          <h2 class="slide-title" data-editable data-field="title">{esc(s.get('title'))}</h2>
+        <div class="slide-body"{b_st}>
+          <h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h2>
           <div class="matrix-area">
             <div class="matrix-y" data-editable data-field="yAxis">{esc(s.get('yAxis'))}</div>
             <div class="matrix-grid">{quads_html}
@@ -494,8 +717,8 @@ def render_slides(deck: dict) -> str:
             )
             inner = f"""
         <div class="chrome"><span>{esc(s.get('kicker'))}</span><span>{num} / {total}</span></div>
-        <div class="slide-body">
-          <h2 class="slide-title" data-editable data-field="title">{esc(s.get('title'))}</h2>
+        <div class="slide-body"{b_st}>
+          <h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h2>
           <div class="funnel-split">
             <div class="funnel-stack">{stages_html}
             </div>
@@ -524,8 +747,8 @@ def render_slides(deck: dict) -> str:
             )
             inner = f"""
         <div class="chrome"><span>{esc(s.get('kicker'))}</span><span>{num} / {total}</span></div>
-        <div class="slide-body">
-          <h2 class="slide-title" data-editable data-field="title">{esc(s.get('title'))}</h2>
+        <div class="slide-body"{b_st}>
+          <h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h2>
           <div class="score-wrap">
             <table class="score-table">
               <thead>
@@ -561,8 +784,8 @@ def render_slides(deck: dict) -> str:
             )
             inner = f"""
         <div class="chrome"><span>{esc(s.get('kicker'))}</span><span>{num} / {total}</span></div>
-        <div class="slide-body roadmap-body">
-          <h2 class="slide-title" data-editable data-field="title">{esc(s.get('title'))}</h2>
+        <div class="slide-body roadmap-body"{b_st}>
+          <h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h2>
           <div class="timeline-row">{phases_html}
           </div>
           <div class="ask-box">
@@ -576,13 +799,16 @@ def render_slides(deck: dict) -> str:
             bullets = "".join(f"<li>{esc(b)}</li>" for b in (s.get("bullets") or []))
             inner = f"""
         <div class="chrome"><span>{esc(s.get('kicker'))}</span><span>{num} / {total}</span></div>
-        <div class="slide-body">
-          <h2 class="slide-title" data-editable data-field="title">{esc(s.get('title'))}</h2>
+        <div class="slide-body"{b_st}>
+          <h2 class="slide-title" data-editable data-field="title"{t_st}>{esc(s.get('title'))}</h2>
           <ul class="clean-list is-accent">{bullets}</ul>
         </div>"""
 
+        m_preset, m_css = parse_motion(s.get("motion") if s.get("motion") is not None else deck.get("motion"))
+        m_attr = f' data-motion="{esc(m_preset)}"' if m_preset != "none" else ""
+        m_style = f' style="{esc(m_css)}"' if m_css else ""
         rendered.append(
-            f'<section class="slide{active_cls}" data-index="{idx}" data-id="{esc(s.get("id"))}" data-title="{esc(s.get("title"))}">\n'
+            f'<section class="slide{active_cls}" data-index="{idx}" data-id="{esc(s.get("id"))}" data-title="{esc(s.get("title"))}"{m_attr}{m_style}>\n'
             f'      <div class="card"><div class="top-bar"></div>{inner}</div>\n'
             f"    </section>"
         )
@@ -788,10 +1014,10 @@ def presenter_dom(slide_count: int) -> str:
 
 def build_html_document(deck: dict, raw_json: str, style_override: str | None = None, accent_override: str | None = None, exported: bool = False) -> str:
     theme = deck.get("theme") or {}
-    accent = accent_override or theme.get("accent") or "#1d4ed8"
     style_mode = style_override or theme.get("style") or "swiss"
-    if style_mode not in ("swiss", "magazine", "minimal"):
+    if style_mode not in VALID_STYLES:
         style_mode = "swiss"
+    accent = accent_override or theme.get("accent") or DEFAULT_ACCENTS.get(style_mode, "#1d4ed8")
     slides = deck.get("slides") or []
     slides_html = render_slides(deck)
     if exported:
@@ -801,10 +1027,13 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
     edit_bar_html = "" if exported else f"""<header class="edit-bar" id="editBar">
   <span>画布编辑：点击文字就地修改</span>
   <span class="sep"></span>
-  <select id="styleSelect" title="实时探索三套视觉体系">
+  <select id="styleSelect" title="实时探索六套开源视觉体系">
     <option value="swiss"{' selected' if style_mode == 'swiss' else ''}>风格：瑞士国际主义</option>
     <option value="magazine"{' selected' if style_mode == 'magazine' else ''}>风格：电子杂志风</option>
     <option value="minimal"{' selected' if style_mode == 'minimal' else ''}>风格：极简强对比</option>
+    <option value="pitch-dark"{' selected' if style_mode == 'pitch-dark' else ''}>风格：暗夜发布会</option>
+    <option value="academic"{' selected' if style_mode == 'academic' else ''}>风格：学术研究报告</option>
+    <option value="bento-warm"{' selected' if style_mode == 'bento-warm' else ''}>风格：暖灰便当卡片</option>
   </select>
   <label style="display:inline-flex;align-items:center;gap:4px;">主色 <input type="color" id="colorPicker" value="{esc(accent)}" /></label>
   <span class="sep"></span>
@@ -844,7 +1073,7 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
     --vw: 1vw; --vh: 1vh;
     --paper: #fafaf8; --grey-1: #f3f4f6; --line: #d8dce2; --line-subtle: #e6e9ee;
     --text-primary: #111418; --text-secondary: #4a515c; --text-helper: #757d88;
-    --accent: {esc(accent)}; --accent-deep: #102a7a; --accent-bright: #3b6ef5; --accent-soft: #eef2ff;
+    --accent: {esc(accent)}; --accent-ink: #ffffff; --accent-deep: #102a7a; --accent-bright: #3b6ef5; --accent-soft: #eef2ff;
     --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Hiragino Sans", sans-serif;
     --font-display: var(--font-sans);
     --radius-card: 8px;
@@ -889,6 +1118,47 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   html[data-style="minimal"] .eco-card.is-active,
   html[data-style="minimal"] .insight-card.is-accent {{ border-color: var(--accent); border-width: 2px; }}
 
+  /* Visual System 4: Pitch Dark Keynote (暗夜发布会) */
+  html[data-style="pitch-dark"] {{
+    --paper: #0b1220; --grey-1: #131c2e; --line: #27344c; --line-subtle: #1e293b;
+    --text-primary: #f8fafc; --text-secondary: #cbd5e1; --text-helper: #94a3b8;
+    --accent-ink: #0b1220; --accent-soft: rgba(56, 189, 248, 0.14);
+    --radius-card: 10px;
+  }}
+  html[data-style="pitch-dark"] .hero-title,
+  html[data-style="pitch-dark"] .slide-title {{ font-weight: 700; letter-spacing: -.025em; }}
+  html[data-style="pitch-dark"] .top-bar {{ height: 4px; background: linear-gradient(90deg, var(--accent), #818cf8); }}
+  html[data-style="pitch-dark"] #overview {{ background: rgba(11, 18, 32, .96); color: #f8fafc; }}
+  html[data-style="pitch-dark"] .ov-item {{ background: #131c2e; }}
+  html[data-style="pitch-dark"] .ov-close {{ background: #38bdf8; color: #0b1220; font-weight: 600; }}
+
+  /* Visual System 5: Academic Paper & Policy Report (学术研究报告) */
+  html[data-style="academic"] {{
+    --paper: #fcfbf7; --grey-1: #f3f1ea; --line: #cfc9bc; --line-subtle: #e5e0d4;
+    --text-primary: #1c1917; --text-secondary: #44403c; --text-helper: #78716c;
+    --font-display: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+    --radius-card: 4px;
+  }}
+  html[data-style="academic"] .hero-title,
+  html[data-style="academic"] .slide-title,
+  html[data-style="academic"] .col-heading {{ font-family: var(--font-display); font-weight: 700; }}
+  html[data-style="academic"] .chrome {{ border-bottom: 1.5px double var(--line); }}
+  html[data-style="academic"] .top-bar {{ height: 3px; }}
+
+  /* Visual System 6: Warm Bento SaaS Review (暖灰便当卡片) */
+  html[data-style="bento-warm"] {{
+    --paper: #f7f4ef; --grey-1: #ffffff; --line: #e4ddd3; --line-subtle: #eee8df;
+    --text-primary: #1c1917; --text-secondary: #57534e; --text-helper: #78716c;
+    --radius-card: 14px;
+  }}
+  html[data-style="bento-warm"] .pillar-card,
+  html[data-style="bento-warm"] .grid-card,
+  html[data-style="bento-warm"] .layer-card,
+  html[data-style="bento-warm"] .quad-card,
+  html[data-style="bento-warm"] .insight-card,
+  html[data-style="bento-warm"] .eco-card,
+  html[data-style="bento-warm"] .chart-host {{ box-shadow: 0 2px 10px rgba(28, 25, 23, 0.04); }}
+
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   html, body {{ width: 100%; height: 100%; background: var(--paper); font-family: var(--font-sans); color: var(--text-primary); overflow: hidden; }}
 
@@ -903,7 +1173,7 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   .edit-bar select option {{ background: #111418; color: #fff; }}
   .edit-bar button:hover {{ background: rgba(255,255,255,.22); }}
   .edit-bar button:disabled {{ opacity: .4; cursor: not-allowed; }}
-  .edit-bar button.is-primary {{ background: var(--accent); border-color: var(--accent); font-weight: 600; }}
+  .edit-bar button.is-primary {{ background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }}
 
   .stage {{ position: relative; flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; background: var(--paper); overflow: hidden; }}
   .deck {{ position: relative; width: 100%; height: 100%; }}
@@ -921,7 +1191,7 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   .dock-group {{ display: flex; align-items: center; gap: 8px; }}
   .dock button {{ background: rgba(255,255,255,.08); color: #f3f4f6; border: 1px solid rgba(255,255,255,.18); border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 12px; }}
   .dock button:hover {{ background: rgba(255,255,255,.18); }}
-  .dock button.is-on {{ background: var(--accent); border-color: var(--accent); color: #fff; }}
+  .dock button.is-on {{ background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }}
   .dock-hint {{ color: #9ca3af; font-family: ui-monospace, monospace; font-size: 11px; }}
   :fullscreen .dock, :fullscreen .edit-bar, body[data-exported="final"] .dock, body[data-exported="final"] .edit-bar {{ display: none !important; }}
 
@@ -986,7 +1256,7 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   .pipe-arrow {{ width: 26px; color: var(--text-helper); flex: 0 0 auto; display: flex; align-items: center; }}
   .badge-strip {{ display: flex; gap: calc(1.4 * var(--vw)); border-top: 1px solid var(--line); padding-top: calc(2.2 * var(--vh)); flex: 0 0 auto; }}
   .status-pill {{ flex: 1; text-align: center; padding: calc(1.4 * var(--vh)) calc(1.2 * var(--vw)); border-radius: 999px; font-size: clamp(13px, calc(1.15 * var(--vw)), 17px); background: var(--accent-soft); border: 1px solid var(--line); }}
-  .status-pill.is-primary {{ background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }}
+  .status-pill.is-primary {{ background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }}
 
   /* KPI & Stepper */
   .duo-split {{ flex: 1; display: grid; grid-template-columns: 1fr 1px 1.1fr; gap: calc(3.4 * var(--vw)); min-height: 0; }}
@@ -1057,7 +1327,7 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   .eco-card {{ flex: 1; display: flex; align-items: center; gap: calc(1 * var(--vw)); padding: calc(1.2 * var(--vh)) calc(1.2 * var(--vw)); background: var(--grey-1); border: 1px solid var(--line); border-radius: var(--radius-card); }}
   .eco-card.is-active {{ background: var(--accent-soft); border: 1.5px solid var(--accent); }}
   .eco-icon {{ width: clamp(32px, calc(2.8 * var(--vw)), 42px); height: clamp(32px, calc(2.8 * var(--vw)), 42px); border-radius: 50%; background: var(--paper); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text-secondary); padding: 7px; }}
-  .eco-card.is-active .eco-icon {{ background: var(--accent); border-color: var(--accent); color: #fff; }}
+  .eco-card.is-active .eco-icon {{ background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }}
   .eco-head {{ font-size: clamp(14px, calc(1.3 * var(--vw)), 20px); font-weight: 600; }}
   .eco-num {{ font-family: ui-monospace, monospace; color: var(--text-helper); margin-right: 4px; }}
   .eco-card.is-active .eco-num {{ color: var(--accent); }}
@@ -1082,7 +1352,7 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   .funnel-stack {{ display: flex; flex-direction: column; justify-content: space-evenly; gap: calc(2 * var(--vh)); }}
   .funnel-row {{ display: flex; align-items: center; gap: calc(1.2 * var(--vw)); }}
   .funnel-bar {{ display: flex; align-items: center; justify-content: space-between; padding: calc(2 * var(--vh)) calc(1.6 * var(--vw)); background: var(--grey-1); border: 1.5px solid var(--line); border-radius: var(--radius-card); min-width: 34%; }}
-  .funnel-bar.is-highlight {{ background: var(--accent); border-color: var(--accent); color: #fff; }}
+  .funnel-bar.is-highlight {{ background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }}
   .funnel-lbl {{ font-size: clamp(14px, calc(1.25 * var(--vw)), 19px); font-weight: 600; }}
   .funnel-val {{ font-family: ui-monospace, monospace; font-size: clamp(15px, calc(1.35 * var(--vw)), 21px); font-weight: 700; }}
   .funnel-rate {{ font-family: ui-monospace, monospace; font-size: clamp(12px, calc(1.05 * var(--vw)), 16px); color: var(--text-secondary); white-space: nowrap; }}
@@ -1100,7 +1370,7 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   .score-table th, .score-table td {{ padding: calc(2 * var(--vh)) calc(1.4 * var(--vw)); text-align: center; border-bottom: 1px solid var(--line); font-size: clamp(14px, calc(1.25 * var(--vw)), 19px); }}
   .score-table th {{ font-weight: 700; background: var(--grey-1); border-top: 2px solid var(--line); }}
   .score-table th:first-child, .score-table td:first-child {{ text-align: left; font-weight: 600; color: var(--text-secondary); }}
-  .score-table th.is-rec {{ background: var(--accent); color: #fff; border-top: 3px solid var(--accent); }}
+  .score-table th.is-rec {{ background: var(--accent); color: var(--accent-ink); border-top: 3px solid var(--accent); }}
   .score-table td.is-rec {{ background: var(--accent-soft); font-weight: 700; color: var(--text-primary); border-left: 1.5px solid var(--accent); border-right: 1.5px solid var(--accent); }}
   .score-table tbody tr:last-child td.is-rec {{ border-bottom: 2px solid var(--accent); }}
 
@@ -1124,6 +1394,46 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   .ask-row {{ display: flex; align-items: center; gap: calc(1.2 * var(--vw)); }}
   .ask-num {{ width: clamp(40px, calc(3.4 * var(--vw)), 52px); height: clamp(36px, calc(4.8 * var(--vh)), 48px); display: flex; align-items: center; justify-content: center; background: var(--accent-soft); border: 1px solid var(--line); border-radius: 6px; font-weight: 700; font-size: clamp(15px, calc(1.3 * var(--vw)), 20px); color: var(--accent); flex-shrink: 0; }}
   .ask-text {{ flex: 1; padding: calc(1.3 * var(--vh)) calc(1.4 * var(--vw)); background: var(--accent-soft); border-radius: 6px; font-size: clamp(14px, calc(1.3 * var(--vw)), 20px); }}
+
+  /* Zero-Dependency Vector Chart Block (SVG + Optional MIT Chart.js Hook) */
+  .chart-host {{ display: flex; flex-direction: column; gap: calc(1 * var(--vh)); padding: calc(1.6 * var(--vh)) calc(1.5 * var(--vw)); background: var(--grey-1); border: 1px solid var(--line); border-radius: var(--radius-card); min-height: 0; }}
+  .chart-title {{ font-size: clamp(13px, calc(1.1 * var(--vw)), 17px); font-weight: 600; color: var(--text-primary); }}
+  .chart-svg {{ width: 100%; height: auto; max-height: calc(44 * var(--vh)); display: block; overflow: visible; }}
+  .chart-svg text {{ fill: var(--text-secondary); font-family: var(--font-sans); }}
+  .chart-svg .chart-val {{ fill: var(--text-primary); font-weight: 600; }}
+  .chart-svg .chart-grid {{ stroke: var(--line-subtle); stroke-width: 1; }}
+  .chart-legend {{ display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: clamp(11px, calc(0.95 * var(--vw)), 14px); color: var(--text-secondary); }}
+  .chart-legend-item {{ display: inline-flex; align-items: center; gap: 6px; }}
+  .chart-legend-dot {{ width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }}
+
+  /* Declarative Motion Presets (CSS-only default + Optional MIT Anime.js Hook) */
+  @keyframes pptFadeUp {{ from {{ opacity: 0; transform: translateY(18px); }} to {{ opacity: 1; transform: translateY(0); }} }}
+  @keyframes pptZoomIn {{ from {{ opacity: 0; transform: scale(0.95); }} to {{ opacity: 1; transform: scale(1); }} }}
+  @keyframes pptSlideLeft {{ from {{ opacity: 0; transform: translateX(24px); }} to {{ opacity: 1; transform: translateX(0); }} }}
+  @keyframes pptPopKpi {{ 0% {{ opacity: 0; transform: scale(0.88); }} 70% {{ opacity: 1; transform: scale(1.03); }} 100% {{ opacity: 1; transform: scale(1); }} }}
+  @media screen and (prefers-reduced-motion: no-preference) {{
+    body:not(.is-editing) .slide.is-active.is-motion-play [data-motion="fade-up"] {{ animation: pptFadeUp .42s cubic-bezier(.22,.61,.36,1) both; }}
+    body:not(.is-editing) .slide.is-active.is-motion-play [data-motion="zoom-in"] {{ animation: pptZoomIn .42s cubic-bezier(.22,.61,.36,1) both; }}
+    body:not(.is-editing) .slide.is-active.is-motion-play [data-motion="slide-left"] {{ animation: pptSlideLeft .42s cubic-bezier(.22,.61,.36,1) both; }}
+    body:not(.is-editing) .slide.is-active.is-motion-play [data-motion="pop-kpi"] {{ animation: pptPopKpi .48s cubic-bezier(.22,.61,.36,1) both; }}
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .pillar-card,
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .grid-card,
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .layer-card,
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .quad-card,
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .insight-card,
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .funnel-row,
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .eco-card,
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .chart-host,
+    body:not(.is-editing) .slide.is-active.is-motion-play [data-motion="stagger"] > * {{ animation: pptFadeUp .4s cubic-bezier(.22,.61,.36,1) both; }}
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .pillar-card:nth-child(2), body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .grid-card:nth-child(2), body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .quad-card:nth-child(2), body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .funnel-row:nth-child(2), body:not(.is-editing) .slide.is-active.is-motion-play [data-motion="stagger"] > *:nth-child(2) {{ animation-delay: 80ms; }}
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .pillar-card:nth-child(3), body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .grid-card:nth-child(3), body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .quad-card:nth-child(3), body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .funnel-row:nth-child(3), body:not(.is-editing) .slide.is-active.is-motion-play [data-motion="stagger"] > *:nth-child(3) {{ animation-delay: 160ms; }}
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .pillar-card:nth-child(4), body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .grid-card:nth-child(4), body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .quad-card:nth-child(4), body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="stagger"] .funnel-row:nth-child(4), body:not(.is-editing) .slide.is-active.is-motion-play [data-motion="stagger"] > *:nth-child(4) {{ animation-delay: 240ms; }}
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="fade-up"] .slide-body > * {{ animation: pptFadeUp .42s cubic-bezier(.22,.61,.36,1) both; }}
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="zoom-in"] .slide-body > * {{ animation: pptZoomIn .42s cubic-bezier(.22,.61,.36,1) both; }}
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="slide-left"] .slide-body > * {{ animation: pptSlideLeft .42s cubic-bezier(.22,.61,.36,1) both; }}
+    body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="pop-kpi"] .kpi-val, body:not(.is-editing) .slide.is-active.is-motion-play[data-motion="pop-kpi"] .hero-num {{ animation: pptPopKpi .48s cubic-bezier(.22,.61,.36,1) both; }}
+    #overview [data-motion], .pv-stage-box [data-motion], #overview .slide, .pv-stage-box .slide {{ animation: none !important; }}
+  }}
 
   /* Scaled ESC Grid Overview */
   #overview {{ position: fixed; inset: 0; z-index: 100; background: rgba(243,244,246,.97); backdrop-filter: blur(10px); display: none; overflow-y: auto; padding: 32px 36px 60px; }}
@@ -1201,16 +1511,20 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
   function applyAccent(hex) {{
     if (!hex || !hex.startsWith('#')) return;
     const root = document.documentElement.style;
+    const isDark = document.documentElement.dataset.style === 'pitch-dark';
+    const [r, g, b] = hexToRgb(hex);
     root.setProperty('--accent', hex);
     root.setProperty('--accent-deep', shade(hex, 0.62));
     root.setProperty('--accent-bright', shade(hex, 1.25));
-    root.setProperty('--accent-soft', tint(hex, 0.08));
+    root.setProperty('--accent-soft', isDark ? `rgba(${{r}},${{g}},${{b}},0.16)` : tint(hex, 0.08));
     if (colorPicker) colorPicker.value = hex;
   }}
   function applyStyle(styleName) {{
-    const next = ['swiss', 'magazine', 'minimal'].includes(styleName) ? styleName : 'swiss';
+    const valid = ['swiss', 'magazine', 'minimal', 'pitch-dark', 'academic', 'bento-warm'];
+    const next = valid.includes(styleName) ? styleName : 'swiss';
     document.documentElement.dataset.style = next;
     if (styleSelect) styleSelect.value = next;
+    applyAccent(colorPicker ? colorPicker.value : '{esc(accent)}');
   }}
 
   function pushHistory() {{
@@ -1655,8 +1969,11 @@ def build_html_document(deck: dict, raw_json: str, style_override: str | None = 
     idx = (i + list.length) % list.length;
     list.forEach((el, k) => el.classList.toggle('is-active', k === idx));
     if (list[idx] !== activeSlide) {{
+      activeSlide?.classList.remove('is-motion-play');
       activeSlide?.querySelector('.eco-float-in')?.classList.remove('is-motion-pending', 'is-motion-ready');
       activeSlide = list[idx];
+      void activeSlide.offsetWidth;
+      activeSlide.classList.add('is-motion-play');
       playCenterMotion(activeSlide);
     }}
     if (counter) counter.textContent = (idx + 1) + ' / ' + list.length;
@@ -2447,7 +2764,7 @@ def main() -> int:
     parser.add_argument("--json", dest="json_file", type=pathlib.Path, default=None, help="Path to double-layer slides JSON")
     parser.add_argument("--output", dest="output_file", type=pathlib.Path, default=None, help="Output HTML path")
     parser.add_argument("--inject", dest="inject_file", type=pathlib.Path, default=None, help="Inject Presenter View into an existing <section class='slide'> HTML")
-    parser.add_argument("--style", choices=["swiss", "magazine", "minimal"], default=None, help="Override visual style (build mode)")
+    parser.add_argument("--style", choices=list(VALID_STYLES), default=None, help="Override visual style (build mode)")
     parser.add_argument("--accent", default=None, help="Override primary accent hex color (build mode)")
     parser.add_argument("--exported", action="store_true", help="Build final toolbar-free HTML (no #editBar, no #dock, keeps Presenter View)")
     args = parser.parse_args()

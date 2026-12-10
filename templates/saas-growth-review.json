@@ -1,0 +1,112 @@
+{
+  "schemaVersion": "ppt-deck.1",
+  "deckTitle": "CloudPulse Q3 全球 SaaS 增长与留存复盘",
+  "headerTag": "CLOUDPULSE · Q3 REVIEW",
+  "theme": {
+    "style": "bento-warm",
+    "accent": "#c2410c"
+  },
+  "slides": [
+    {
+      "id": "cover",
+      "layout": "cover",
+      "motion": "fade-up",
+      "kicker": "Q3 2026 GROWTH REVIEW",
+      "title": "ARR 突破 $48M，企业级净留存率达 124%",
+      "subtitle": "聚焦中大型客户扩张、自助转化提效与 Q4 亚太加速计划",
+      "pillars": [
+        { "code": "$48.2M", "label": "期末 ARR（+41% YoY）" },
+        { "code": "124%", "label": "企业客户净留存率 NDR" },
+        { "code": "11.4月", "label": "CAC 回收周期" }
+      ],
+      "footerLeft": "CloudPulse 增长委员会",
+      "footerRight": "2026 Q3",
+      "speakerNotes": {
+        "purpose": "开场 30 秒亮明核心业绩结论，建立管理层对增长质量的信心。",
+        "talk": "各位好，本季度 CloudPulse 的 ARR 顺利突破 4820 万美元，同比增长 41%。更关键的是增长质量：企业客户净留存率稳定在 124%，获客回收周期缩短至 11.4 个月。",
+        "transition": "下面我们用柱状图拆解近四个季度的净增 ARR 加速曲线。"
+      }
+    },
+    {
+      "id": "arr-chart",
+      "layout": "compose",
+      "motion": "stagger",
+      "kicker": "01 · REVENUE MOMENTUM",
+      "title": "近四个季度净增 ARR 持续抬升，大客占比过半",
+      "blocks": [
+        {
+          "id": "q-arr-bar",
+          "type": "chart",
+          "span": 1,
+          "motion": "zoom-in",
+          "chartType": "bar",
+          "title": "季度净增 ARR（百万美元）",
+          "unit": "M",
+          "labels": ["Q4'25", "Q1'26", "Q2'26", "Q3'26"],
+          "series": [
+            { "name": "净增 ARR", "data": [3.1, 3.8, 4.6, 5.9] }
+          ]
+        },
+        {
+          "id": "arr-driver",
+          "type": "text",
+          "span": 1,
+          "motion": "slide-left",
+          "title": "核心驱动：大客扩张与自动化加购",
+          "text": "十万美金以上企业大客贡献 56% 新增收入；新上线的工作流自动化插件在 90 天内被 38% 存量客户加购，带动客单价提升 18%。"
+        }
+      ],
+      "speakerNotes": {
+        "purpose": "用直观柱状图展示四个季度的加速曲线，并点出大客与交叉销售杠杆。",
+        "talk": "左侧柱状图显示，净增 ARR 从去年 Q4 的 310 万美元一路爬坡到本季度的 590 万美元。右侧说明了两个核心引擎：十万美金大客占比 56%，自动化插件把交叉销售客单价拉升了 18%。",
+        "transition": "在区域扩张方面，我们对三种 Q4 亚太切入路径做了投入产出对比。"
+      }
+    },
+    {
+      "id": "channel-scorecard",
+      "layout": "scorecard",
+      "motion": "fade-up",
+      "kicker": "02 · CHANNEL STRATEGY",
+      "title": "推荐以「PLG + 区域伙伴」双轮切入亚太市场",
+      "options": [
+        { "name": "纯直销团队" },
+        { "name": "PLG + 区域伙伴（推荐）", "recommended": true },
+        { "name": "纯代理分销" }
+      ],
+      "rows": [
+        { "metric": "首年启动成本", "values": ["$2.4M", "$0.9M", "$0.5M"] },
+        { "metric": "大客签约周期", "values": ["90 天", "55 天", "110 天"] },
+        { "metric": "体验一致性", "values": ["高", "高", "中"] },
+        { "metric": "Q4 预期净增", "values": ["$1.8M", "$2.9M", "$1.2M"] }
+      ],
+      "verdict": "双轮模式兼具 55 天短签约周期与可控固定成本，是 Q4 最优解。",
+      "speakerNotes": {
+        "purpose": "帮助管理层在三种扩张策略间快速拍板。",
+        "talk": "对比三种亚太切入方案：纯直销起盘成本高达 240 万美元；纯代理虽省钱但签约周期长。我们推荐中间的 PLG 加区域伙伴模式，首年投入控制在 90 万美元以内，预计 Q4 贡献 290 万美元净增 ARR。",
+        "transition": "最后明确 Q4 推进节奏与需要批准的三项资源。"
+      }
+    },
+    {
+      "id": "q4-ask",
+      "layout": "timeline-action",
+      "motion": "stagger",
+      "kicker": "03 · Q4 EXECUTION",
+      "title": "Q4 冲刺 $55M ARR 的三阶段计划与决策请求",
+      "phases": [
+        { "num": "10月", "name": "亚太合规就绪", "tags": ["新加坡节点", "多币种计费"], "current": true },
+        { "num": "11月", "name": "伙伴联合获客", "tags": ["8家 SI 签约", "联合路演"] },
+        { "num": "12月", "name": "年度续约冲刺", "tags": ["Top 40 大客", "两年期增购"] }
+      ],
+      "askTitle": "需本次会议拍板",
+      "asks": [
+        { "num": "01", "label": "预算批准", "detail": "批复 $900K 亚太生态与本地化专项预算" },
+        { "num": "02", "label": "编制授权", "detail": "增补 4 名新加坡解决方案架构师 HC" }
+      ],
+      "speakerNotes": {
+        "purpose": "收口行动计划并获取明确资源审批。",
+        "talk": "Q4 我们按月推进新加坡节点、伙伴签约与大客续约冲刺。今天需要各位拍板两件事：90 万美元专项预算以及 4 名解决方案架构师编制。",
+        "transition": "以上是 Q3 复盘与 Q4 计划，欢迎各位提问。"
+      }
+    }
+  ]
+}

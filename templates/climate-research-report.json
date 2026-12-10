@@ -1,0 +1,111 @@
+{
+  "schemaVersion": "ppt-deck.1",
+  "deckTitle": "2026 城市光储微电网与零碳出行研究报告",
+  "headerTag": "URBAN CLIMATE LAB · 2026",
+  "theme": {
+    "style": "academic",
+    "accent": "#166534"
+  },
+  "slides": [
+    {
+      "id": "research-cover",
+      "layout": "cover",
+      "motion": "fade-up",
+      "kicker": "POLICY & ENERGY RESEARCH",
+      "title": "光储微电网可将城区充电高峰负荷削减 34%",
+      "subtitle": "基于 12 座沿海高密度城市 2023–2025 年配网实测数据",
+      "pillars": [
+        { "code": "12城", "label": "实证样本覆盖规模" },
+        { "code": "34%", "label": "晚高峰配网削峰幅度" },
+        { "code": "4.6年", "label": "光储充一体站回收期" }
+      ],
+      "footerLeft": "城市气候与能源实验室",
+      "footerRight": "2026 年度报告",
+      "speakerNotes": {
+        "purpose": "以核心实证发现开篇，确立研究样本与政策价值。",
+        "talk": "本报告基于 12 座高密度城市三年的实测配网负荷数据，得出明确结论：在公交枢纽与商业园区部署分布式光储微电网，可将晚高峰充电负荷削减 34%，投资回收期压缩至 4.6 年。",
+        "transition": "接下来用环形图与横向条形图展示绿电结构与场景经济性。"
+      }
+    },
+    {
+      "id": "energy-charts",
+      "layout": "compose",
+      "motion": "stagger",
+      "kicker": "01 · EMPIRICAL FINDINGS",
+      "title": "光伏自消纳与储能调峰贡献 68% 站点减碳收益",
+      "blocks": [
+        {
+          "id": "mix-donut",
+          "type": "chart",
+          "span": 1,
+          "motion": "zoom-in",
+          "chartType": "donut",
+          "title": "示范站点绿电来源结构（%）",
+          "unit": "%",
+          "labels": ["屋顶光伏", "储能调峰", "绿证采购", "常规电网"],
+          "values": [42, 26, 20, 12]
+        },
+        {
+          "id": "cost-hbar",
+          "type": "chart",
+          "span": 1,
+          "motion": "slide-left",
+          "chartType": "horizontal-bar",
+          "title": "各场景度电成本降幅（%）",
+          "unit": "%",
+          "labels": ["公交枢纽", "产业园区", "商业综合体", "社区慢充"],
+          "values": [31, 24, 19, 11]
+        }
+      ],
+      "speakerNotes": {
+        "purpose": "用双图表并排呈现电源占比与场景经济性排序。",
+        "talk": "左侧环形图显示，屋顶光伏直供占 42%，叠加储能峰谷调度 26%，合计贡献 68% 绿电。右侧横向条形图指出，公交快充枢纽的度电成本降幅最高，达 31%，是最优先的切入场景。",
+        "transition": "从全城推广视角看，为什么目前仅有 18% 的场站完成了改造？"
+      }
+    },
+    {
+      "id": "adoption-funnel",
+      "layout": "funnel",
+      "motion": "stagger",
+      "kicker": "02 · DEPLOYMENT BOTTLENECK",
+      "title": "并网审批与峰谷价差制约规模化落地转化",
+      "stages": [
+        { "label": "具备屋顶条件的公共场站", "value": "1,240 座", "rate": "100%", "pct": 100 },
+        { "label": "配网容量满足接入要求", "value": "760 座", "rate": "61%", "pct": 66 },
+        { "label": "已实际投运光储充一体", "value": "224 座", "rate": "18%", "pct": 38, "highlight": true }
+      ],
+      "insightsTitle": "核心瓶颈归因",
+      "insights": [
+        { "title": "并网审批周期偏长", "desc": "消防与配网联审平均耗时 78 天，拖慢投运节奏。" },
+        { "title": "分时价差决定收益", "desc": "峰谷价差高于 0.75 元时，社会资本意愿提升 2.3 倍。" }
+      ],
+      "speakerNotes": {
+        "purpose": "用漏斗量化落地转化损耗，并提炼两条政策建议。",
+        "talk": "在 1240 座具备条件的场站中，真正投运的只有 224 座，转化率仅 18%。右侧指出两大核心抓手：压缩跨部门并网审批时长，并保持 0.75 元以上的峰谷价差。",
+        "transition": "最后汇总 2026–2028 年分阶段政策推进路线。"
+      }
+    },
+    {
+      "id": "policy-roadmap",
+      "layout": "timeline-action",
+      "motion": "fade-up",
+      "kicker": "03 · POLICY ROADMAP",
+      "title": "分三步构建百万千瓦级城市虚拟电厂调度网络",
+      "phases": [
+        { "num": "2026", "name": "公交枢纽示范", "tags": ["100 座快充", "并联审批"], "current": true },
+        { "num": "2027", "name": "产业园区复制", "tags": ["隔墙售电", "绿电溯源"] },
+        { "num": "2028", "name": "虚拟电厂协同", "tags": ["V2G 互动", "现货市场"] }
+      ],
+      "askTitle": "三项优先政策建议",
+      "asks": [
+        { "num": "01", "label": "审批提速", "detail": "推行光储充项目 30 日并联验收标准" },
+        { "num": "02", "label": "开放数据", "detail": "按季公开配网可开放容量热力图" }
+      ],
+      "speakerNotes": {
+        "purpose": "形成可落地的三年政策路线图与具体倡议。",
+        "talk": "建议从 2026 年的公交枢纽试点起步，2027 年推向园区复制，2028 年全面接入虚拟电厂调度。眼下最紧迫的是 30 日并联审批以及按季公开配网容量热力图。",
+        "transition": "感谢各位专家审阅，欢迎交流讨论。"
+      }
+    }
+  ]
+}
